@@ -58,6 +58,87 @@ def _norm_for_verbatim(text: str) -> str:
     return normalize_clue_ascii(_strip_accents(text)).lower()
 
 
+# Explicit multi-word place/entity fragments that should not become standalone answers.
+MULTI_WORD_FRAGMENTS = {
+    "SRI", "LANKA", "SAO", "SAN", "LOS", "LAS", "HONG", "KONG", "COSTA", "RICA",
+    "SAUDI", "ARABIA", "BIGG", "BOSS", "TAMIL", "NADU", "PRADESH", "ZEALAND",
+}
+
+_NON_PERSON_PHRASE_WORDS = {
+    "THE", "AND", "FOR", "IN", "ON", "AT", "OF", "TO", "NEW", "OLD", "SOUTH", "NORTH",
+    "EAST", "WEST", "CENTRAL", "INDIA", "INDIAN", "SRI", "LANKA", "UNITED", "STATES",
+    "KINGDOM", "DELHI", "MUMBAI", "PUNE", "CHENNAI", "KOLKATA", "BENGALURU", "KASHMIR",
+    "SRINAGAR", "KATRA", "JAMMU", "ASSAM", "MEGHALAYA", "KARNATAKA", "MYSURU", "PARIS",
+    "LONDON", "ISTANBUL", "EUROPE", "ASIA", "WORLD", "CUP", "SUPER", "LEAGUE", "PREMIER",
+    "GRAND", "SLAM", "SERIES", "MATCH", "TEST", "TOUR", "OPEN", "CHAMPIONSHIP", "FINAL",
+    "MINISTER", "DEFENCE", "RAILWAY", "RAILWAYS", "BOARD", "COURT", "HIGH", "SUPREME",
+    "POLICE", "ARMY", "NAVY", "FORCE", "REGIMENT", "SIKH", "HINDU", "MUSLIM", "PARTY",
+    "CONGRESS", "SENATE", "PARLIAMENT", "CABINET", "BANK", "RESERVE", "STUDIO", "STUDIOS",
+    "FILMS", "FILM", "PICTURES", "MUSIC", "SHOW", "BIGG", "BOSS", "PUJA", "DURGA",
+    "TUESDAY", "MONDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY",
+    "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST",
+    "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER", "CHRISTMAS", "DIWALI", "VANDE",
+    "BHARAT", "EXPRESS", "GUARDIAN", "HINDU", "TIMES", "BBC", "NEWS", "CAPTAIN",
+    "ACTOR", "DIRECTOR", "SINGER", "COACH", "PRESIDENT", "CHIEF", "EXECUTIVE",
+    "FORMER", "SENIOR", "OFFICIAL", "NATIVE", "AMERICAN", "RESERVATION", "MAJOR",
+    "KANG", "CONQUERER", "CONQUEROR", "AVENGERS", "DOOMSDAY", "RAMAYANA", "TIRUMALA",
+    "TIRUPATI", "PAKISTAN", "ENGLAND", "WALES", "AUSTRALIA", "ZIMBABWE", "BANGLADESH",
+    "NEPAL", "BHUTAN", "CHINA", "JAPAN", "FRANCE", "GERMANY", "SPAIN", "ITALY",
+    "BRAZIL", "RUSSIA", "UKRAINE", "IRAN", "ISRAEL", "AMERICA", "CANADA", "MEXICO",
+    "HOLLYWOOD", "BOLLYWOOD", "TELUGU", "TAMIL", "MALAYALAM", "KANNADA", "HINDI",
+    "MARVEL", "DISNEY", "NETFLIX", "SPOTIFY", "APPLE", "GOOGLE", "AMAZON", "META",
+    "TWITTER", "INSTAGRAM", "YOUTUBE", "RED", "CHILLIES", "PRIME", "FOCUS", "CRICKET",
+    "FOOTBALL", "TENNIS", "HOCKEY", "CHESS", "BASKETBALL", "OLYMPIC", "OLYMPICS",
+}
+
+_CAP_SPAN_RE = re.compile(r"\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2})\b")
+
+
+def extract_name_info(answer: str, text: str) -> tuple[bool, tuple[str, ...]]:
+    """Detect whether answer belongs to a multi-word person name and return shared conflict keys."""
+    ans_u = answer.upper()
+    if ans_u in _NON_PERSON_PHRASE_WORDS:
+        return False, ()
+    # Also exclude lowercase common nouns (e.g. 'tribe', 'pandal', 'laddus', 'jazz').
+    body = _strip_accents(text)
+    if not re.search(rf"\b{re.escape(answer.title())}\b", body):
+        return False, ()
+    if re.search(rf"\b{re.escape(answer.lower())}\b", body):
+        # If it frequently appears lowercase as a common noun, do not treat it as a person name.
+        cap_hits = len(re.findall(rf"\b{re.escape(answer.title())}\b", body))
+        low_hits = len(re.findall(rf"\b{re.escape(answer.lower())}\b", body))
+        if low_hits >= cap_hits:
+            return False, ()
+
+    keys: set[str] = set()
+    for m in _CAP_SPAN_RE.finditer(body):
+        toks = [t.upper() for t in m.group(1).split()]
+        if ans_u not in toks:
+            continue
+        # Require at least one other capitalized word that is not a known non-person term.
+        others = [t for t in toks if t != ans_u and t not in _NON_PERSON_PHRASE_WORDS]
+        if not others:
+            continue
+        # Pairwise canonical keys so Virat Kohli <-> Shah Rukh Khan links stay exact.
+        for other in others:
+            pair = sorted((ans_u, other))
+            keys.add(f"person:{pair[0]}_{pair[1]}")
+    return bool(keys), tuple(sorted(keys))
+
+
+def is_multiword_fragment(answer: str, text: str) -> bool:
+    """Return True for non-person multi-word fragments like SRI in Sri Lanka."""
+    ans_u = answer.upper()
+    if ans_u not in MULTI_WORD_FRAGMENTS:
+        return False
+    body = _strip_accents(text)
+    # Drop if it appears inside a capitalized multi-word phrase (e.g. 'Sri Lanka').
+    for m in _CAP_SPAN_RE.finditer(body):
+        if ans_u in [t.upper() for t in m.group(1).split()]:
+            return True
+    return False
+
+
 @dataclass(frozen=True)
 class WordCandidate:
     answer: str
@@ -70,16 +151,28 @@ class WordCandidate:
     article_len: int
     freq_in_day: int
     passage: str
+    is_person_name: bool = False
+    name_keys: tuple[str, ...] = ()
 
     def to_grid_candidate(self) -> grid.Candidate:
-        return grid.Candidate(answer=self.answer, topic=self.topic, meta={"candidate": self})
+        norm_url = self.source_url.split("?", 1)[0].rstrip("/")
+        conflicts = (f"url:{norm_url}", *self.name_keys)
+        return grid.Candidate(
+            answer=self.answer,
+            topic=self.topic,
+            meta={"candidate": self},
+            conflict_keys=conflicts,
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "WordCandidate":
-        return cls(**data)
+        d = dict(data)
+        if "name_keys" in d and isinstance(d["name_keys"], list):
+            d["name_keys"] = tuple(d["name_keys"])
+        return cls(**d)
 
 
 @dataclass(frozen=True)
@@ -188,7 +281,11 @@ def verify_proposals(
         if not in_body:
             rejections["headline_only" if in_own_title else "not_in_article"] += 1
             continue
+        if is_multiword_fragment(ans, f"{art.title}. {art.text}"):
+            rejections["name_fragment"] += 1
+            continue
 
+        is_person, name_keys = extract_name_info(ans, f"{art.title}. {art.text}")
         in_headline = any(pat.search(_strip_accents(h)) for h in all_headlines)
         freq = sum(1 for t in all_texts if pat.search(_strip_accents(t)))
         # Center passage strictly on the body sentence containing the answer, never the headline.
@@ -205,6 +302,8 @@ def verify_proposals(
                 article_len=art.word_count,
                 freq_in_day=freq,
                 passage=passage,
+                is_person_name=is_person,
+                name_keys=name_keys,
             )
         )
         seen.add(ans)
@@ -212,16 +311,35 @@ def verify_proposals(
     return kept, dict(sorted(rejections.items()))
 
 
-def check_clue(answer: str, clue: str, min_len: int = 20, max_len: int = 110) -> list[str]:
+def check_clue(
+    answer: str,
+    clue: str,
+    min_len: int = 20,
+    max_len: int = 110,
+    forbidden_answers: Sequence[str] | None = None,
+    is_person_name: bool = False,
+) -> list[str]:
     """Deterministic clue checks reusing starter/check_puzzle.py substring rule."""
     errs: list[str] = []
     text = normalize_clue_ascii(clue)
     if len(text) < min_len or len(text) > max_len:
         errs.append(f"clue length {len(text)} outside [{min_len}, {max_len}]")
     # Exact rule from starter/check_puzzle.py
-    if answer.lower() in re.sub(r"[^a-z]", "", text.lower()):
+    stripped_alpha = re.sub(r"[^a-z]", "", text.lower())
+    if answer.lower() in stripped_alpha:
         errs.append("clue contains the answer")
+    if forbidden_answers:
+        ans_u = answer.upper()
+        for other in forbidden_answers:
+            other_u = other.upper()
+            if other_u == ans_u:
+                continue
+            if _whole_word_pattern(other_u).search(text):
+                errs.append(f"clue contains another grid answer: {other_u}")
+                break
     low = text.lower()
+    if is_person_name and "first name" not in low and "surname" not in low:
+        errs.append("person-name answer must say 'first name' or 'surname' in clue")
     if not _DATE_HINT_RE.search(text):
         for sw in STALE_WORDS:
             if re.search(rf"\b{sw}\b", low):
@@ -424,7 +542,7 @@ def generate_clues(
         chunk = requests_list[start : start + batch_size]
         expected = [c.answer for c, _ in chunk]
         items_text = "\n".join(
-            f"- answer: {c.answer} | len: {len(c.answer)} | style: {style}\n  passage: {c.passage}"
+            f"- answer: {c.answer} | len: {len(c.answer)} | style: {style} | person_name: {'yes' if c.is_person_name else 'no'}\n  passage: {c.passage}"
             for c, style in chunk
         )
         prompt = (
@@ -436,7 +554,7 @@ def generate_clues(
             "- 20 to 110 characters per clue, plain ASCII punctuation.\n"
             "- Do NOT include the answer letters consecutively anywhere in the clue (even inside another word!).\n"
             "- Do NOT write near-copies of the headline.\n"
-            "- If the answer is part of a person's name, plainly state 'first name' or 'surname' (no clever wordplay).\n"
+            "- If person_name is yes (part of a person's name), your clue MUST plainly include 'first name' or 'surname' (no clever wordplay).\n"
             "- Do NOT add any descriptive detail, location, adjective, or cause that the passage does not explicitly state.\n"
             "- Copy every role, title, action, and number accurately from the passage (do not swap people or titles).\n"
             "- Avoid undated stale words: current, latest, new, now, today, yesterday, tomorrow.\n"
@@ -545,6 +663,10 @@ def build_verified_puzzle_layout(
             return None
         lay, _ = choose_layout_fn(lays)
         answers = [w.answer for w in lay.words]
+        for a in answers:
+            cand = by_answer[a]
+            if check_clue(a, verified_clues[a][1], forbidden_answers=answers, is_person_name=cand.is_person_name):
+                return None
         return VerifiedLayoutResult(
             layout=lay,
             clues={a: verified_clues[a][1] for a in answers},
@@ -590,19 +712,36 @@ def build_verified_puzzle_layout(
             raise RuntimeError(f"no valid layout available after {loop_idx} loops (banned={len(banned)})")
 
         chosen, styles = choose_layout_fn(lays)
+        layout_answers = [w.answer for w in chosen.words]
         need_clue: list[tuple[WordCandidate, str]] = []
         for w in chosen.words:
             st = styles.get(w.answer, "direct")
             prev = verified_clues.get(w.answer)
+            cand = by_answer[w.answer]
             if prev is None or prev[0] != st:
-                need_clue.append((by_answer[w.answer], st))
+                need_clue.append((cand, st))
+            else:
+                # Re-check cached verified clue against the new grid's other answers and person-name rule.
+                re_errs = check_clue(
+                    cand.answer,
+                    prev[1],
+                    forbidden_answers=layout_answers,
+                    is_person_name=cand.is_person_name,
+                )
+                if re_errs:
+                    need_clue.append((cand, st))
 
         new_clues = clue_fn(need_clue) if need_clue else {}
         det_failed = False
         to_judge: list[tuple[WordCandidate, str]] = []
         for cand, st in need_clue:
             clue = new_clues.get(cand.answer, "")
-            errs = check_clue(cand.answer, clue)
+            errs = check_clue(
+                cand.answer,
+                clue,
+                forbidden_answers=layout_answers,
+                is_person_name=cand.is_person_name,
+            )
             if errs:
                 banned.add(cand.answer)
                 verified_clues.pop(cand.answer, None)

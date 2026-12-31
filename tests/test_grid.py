@@ -198,3 +198,18 @@ def test_topic_quota_3_3_2_enforced() -> None:
             counts[w.topic] = counts.get(w.topic, 0) + 1
         assert counts == quotas
         assert grid.validate_layout_with_checker(lay, news_date="2026-12-27") == []
+
+
+def test_conflict_keys_prevent_same_person_or_source() -> None:
+    pool = [
+        grid.Candidate(answer=c.answer, topic=c.topic, conflict_keys=(f"src:{i}",))
+        for i, c in enumerate(HAND_POOL_1)
+    ]
+    # Force two words to share a conflict key.
+    pool[0] = grid.Candidate(answer=pool[0].answer, topic=pool[0].topic, conflict_keys=("person:A_B",))
+    pool[1] = grid.Candidate(answer=pool[1].answer, topic=pool[1].topic, conflict_keys=("person:A_B",))
+    layouts = grid.build_layouts(pool, k=10, seed=5, time_limit_s=3.0)
+    assert len(layouts) == 10
+    for lay in layouts:
+        ans = {w.answer for w in lay.words}
+        assert not ({pool[0].answer, pool[1].answer} <= ans)

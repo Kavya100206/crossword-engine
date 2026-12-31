@@ -1,0 +1,248 @@
+{
+  "puzzle_id": "base-2",
+  "news_date": "2026-12-26",
+  "grid": [
+    "Q########",
+    "U#B#VARMA",
+    "E#E##R##R",
+    "E#D##O##S",
+    "RAIPUR##E",
+    "#X###A##N",
+    "JAMMU###A",
+    "#R######L",
+    "#########"
+  ],
+  "words": [
+    {
+      "id": "1D",
+      "direction": "down",
+      "row": 1,
+      "col": 1,
+      "answer": "QUEER",
+      "clue": "Marking the show's inaugural same-sex romance",
+      "topic": "entertainment",
+      "source": {
+        "title": "Bridgerton Season 5 teaser: Francesca takes the lead as the show explores queer romance",
+        "url": "https://indianexpress.com/article/entertainment/hollywood/bridgerton-season-5-teaser-francesca-shonda-rhimes-queer-romance-may-2027-11021564/",
+        "published_date": "2026-12-26"
+      }
+    },
+    {
+      "id": "2D",
+      "direction": "down",
+      "row": 2,
+      "col": 3,
+      "answer": "BEDI",
+      "clue": "Angad's surname, mentioned when discussing his pregnancy timeline",
+      "topic": "entertainment",
+      "source": {
+        "title": "Neha Dhupia recalls people evaluating pregnancy timeline after wedding to Angad Bedi",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/neha-dhupia-recalls-people-evaluating-pregnancy-timeline-wedding-angad-bedi-11021636/",
+        "published_date": "2026-12-26"
+      }
+    },
+    {
+      "id": "3A",
+      "direction": "across",
+      "row": 2,
+      "col": 5,
+      "answer": "VARMA",
+      "clue": "Tilak's surname, cited as backing Iyer's form",
+      "topic": "sports",
+      "source": {
+        "title": "Shreyas Iyer’s form not a concern as long India are winning, says Tilak Varma",
+        "url": "https://indianexpress.com/article/sports/cricket/shreyas-iyer-form-tilak-varma-backing-india-sri-lanka-t20i-pune-11021962/",
+        "published_date": "2026-12-26"
+      }
+    },
+    {
+      "id": "4D",
+      "direction": "down",
+      "row": 2,
+      "col": 6,
+      "answer": "ARORA",
+      "clue": "Amrita's surname, clarified she didn't lose 14 kg in three months",
+      "topic": "entertainment",
+      "source": {
+        "title": "Amrita Arora on losing 14 kg in a year, recalls husband’s words: ‘This is not the person I know’",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/amrita-arora-on-losing-14-kg-in-a-year-recalls-husbands-words-11021688/",
+        "published_date": "2026-12-26"
+      }
+    },
+    {
+      "id": "5D",
+      "direction": "down",
+      "row": 2,
+      "col": 9,
+      "answer": "ARSENAL",
+      "clue": "Team's surname, noted as CL finalist in Budapest",
+      "topic": "sports",
+      "source": {
+        "title": "2026 Re-imagined: What if Arsenal won the Champions League final",
+        "url": "https://indianexpress.com/article/sports/football/arsenal-champions-league-final-psg-what-if-2026-re-imagined-11021427/",
+        "published_date": "2026-12-26"
+      }
+    },
+    {
+      "id": "6A",
+      "direction": "across",
+      "row": 5,
+      "col": 1,
+      "answer": "RAIPUR",
+      "clue": "Location's surname, where families queued outside the central jail",
+      "topic": "current_affairs",
+      "source": {
+        "title": "‘We only wanted to be heard’: Faces behind storming of Chhattisgarh Assembly",
+        "url": "https://indianexpress.com/article/india/faces-behind-storming-of-chhattisgarh-assembly-11021243/",
+        "published_date": "2026-12-26"
+      }
+    },
+    {
+      "id": "7D",
+      "direction": "down",
+      "row": 5,
+      "col": 2,
+      "answer": "AXAR",
+      "clue": "first name of Indian spinner praised for all-phase bowling",
+      "topic": "sports",
+      "source": {
+        "title": "Varun, Kuldeep, Washington or Dhir: who is Axar Patel’s T20I spin partner?",
+        "url": "https://indianexpress.com/article/sports/cricket/axar-patel-t20i-spin-partner-india-varun-kuldeep-washington-dhir-11022027/",
+        "published_date": "2026-12-26"
+      }
+    },
+    {
+      "id": "8A",
+      "direction": "across",
+      "row": 7,
+      "col": 1,
+      "answer": "JAMMU",
+      "clue": "region where avalanches halted highway traffic and flights",
+      "topic": "current_affairs",
+      "source": {
+        "title": "9 dead as snowfall, avalanches upend life in J&K, Ladakh",
+        "url": "https://indianexpress.com/article/india/at-least-3-killed-one-missing-after-avalanche-in-jammu-and-kashmirs-bandipora-11021583/",
+        "published_date": "2026-12-26"
+      }
+    }
+  ],
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "2D",
+          "guess": "BEDI"
+        },
+        {
+          "word": "3A",
+          "guess": "VARMA"
+        },
+        {
+          "word": "5D",
+          "guess": "ARSENAL"
+        },
+        {
+          "word": "4D",
+          "guess": "ARORA"
+        },
+        {
+          "word": "7D",
+          "guess": "AXAR"
+        },
+        {
+          "word": "1D",
+          "guess": "QUEER"
+        },
+        {
+          "word": "8A",
+          "guess": ""
+        },
+        {
+          "word": "6A",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 6
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "2D",
+          "guess": "BEDI"
+        },
+        {
+          "word": "3A",
+          "guess": "VARMA"
+        },
+        {
+          "word": "4D",
+          "guess": "ARORA"
+        },
+        {
+          "word": "1D",
+          "guess": "QUEER"
+        },
+        {
+          "word": "5D",
+          "guess": "ABRAHAM"
+        },
+        {
+          "word": "8A",
+          "guess": "LADAK"
+        },
+        {
+          "word": "6A",
+          "guess": ""
+        },
+        {
+          "word": "7D",
+          "guess": ""
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 4
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "2D",
+          "guess": "BEDI"
+        },
+        {
+          "word": "3A",
+          "guess": "VARMA"
+        },
+        {
+          "word": "1D",
+          "guess": "QUEER"
+        },
+        {
+          "word": "4D",
+          "guess": "ARORA"
+        },
+        {
+          "word": "8A",
+          "guess": ""
+        },
+        {
+          "word": "5D",
+          "guess": ""
+        },
+        {
+          "word": "6A",
+          "guess": ""
+        },
+        {
+          "word": "7D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 4
+    }
+  ]
+}

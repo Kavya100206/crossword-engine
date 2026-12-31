@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
-from crossword import budget, config, llm, news
+from crossword import budget, config, llm, loop, news
 from starter.check_puzzle import check as check_puzzle
 
 
@@ -119,6 +119,34 @@ def _cmd_snapshot(cfg: config.AppConfig, day: str, max_per_topic: int) -> int:
     return 0
 
 
+def _cmd_baseline(cfg: config.AppConfig, yes: bool) -> int:
+    ok, msg = budget.check_yes_gate("baseline", num_days=len(cfg.dates.dev_days), yes=yes)
+    print(msg)
+    per_model = loop.estimate_suite_cost(cfg, cfg.dates.dev_days)
+    remaining = loop.read_remaining_quota()
+    print("Per-model estimate vs remaining quota:")
+    for m, est in per_model.items():
+        rem = remaining.get(m, "unknown")
+        print(f"  - {m}: ~{est['calls']} calls / ~{est['tokens']:,} tok | last remaining: {rem}")
+    if not ok:
+        return 2
+    code, _ = loop.run_suite(
+        cfg=cfg,
+        days=cfg.dates.dev_days,
+        state_dir=Path("creator_state/round_0"),
+        out_dir=Path("logs/baseline"),
+        log_json_path=Path("logs/baseline_log.json"),
+        log_md_path=Path("logs/baseline_log.md"),
+        title="Frozen Baseline Log (learning off, round-0 state)",
+        puzzle_prefix="base",
+        learning=False,
+        mark_seen_reason="baseline-dev",
+        counters_path=budget.DEFAULT_COUNTERS_PATH,
+        operation_name="baseline",
+    )
+    return code
+
+
 def _cmd_gated(operation: str, cfg: config.AppConfig, yes: bool, not_ready_msg: str) -> int:
     ok, msg = budget.check_yes_gate(operation, num_days=len(cfg.dates.dev_days), yes=yes)
     print(msg)
@@ -178,5 +206,5 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "run-dev":
         return _cmd_gated("run-dev", cfg, yes=args.yes, not_ready_msg="run-dev is implemented in F7.")
     if args.command == "baseline":
-        return _cmd_gated("baseline", cfg, yes=args.yes, not_ready_msg="baseline is implemented in F5.")
+        return _cmd_baseline(cfg, yes=args.yes)
     return 1

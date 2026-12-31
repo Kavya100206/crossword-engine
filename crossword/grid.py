@@ -19,6 +19,7 @@ class Candidate:
     answer: str
     topic: str = "other"
     meta: dict | None = None
+    conflict_keys: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -59,7 +60,7 @@ def _clean_pool(
             continue
         topic = c.topic if c.topic in TOPICS else "other"
         seen.add(ans)
-        cleaned.append(Candidate(answer=ans, topic=topic, meta=c.meta))
+        cleaned.append(Candidate(answer=ans, topic=topic, meta=c.meta, conflict_keys=c.conflict_keys))
     return cleaned
 
 
@@ -292,6 +293,7 @@ def build_layouts(
     def collect_moves(
         board: list[list[str]],
         used: set[int],
+        used_conflicts: set[str],
         placed_cells: list[tuple[int, int, str]],
         topic_counts: dict[str, int],
         max_moves: int = 36,
@@ -315,6 +317,8 @@ def build_layouts(
                 if idx in used:
                     continue
                 cand = pool[idx]
+                if cand.conflict_keys and any(ck in used_conflicts for ck in cand.conflict_keys):
+                    continue
                 if not topic_allowed(cand.topic, topic_counts):
                     continue
                 sr, sc = r - pos * dr, c - pos * dc
@@ -333,6 +337,7 @@ def build_layouts(
     def dfs(
         board: list[list[str]],
         used: set[int],
+        used_conflicts: set[str],
         placed_cells: list[tuple[int, int, str]],
         placed_by_answer: dict[str, Candidate],
         topic_counts: dict[str, int],
@@ -345,11 +350,14 @@ def build_layouts(
             return None
         nodes_left[0] -= 1
 
-        moves = collect_moves(board, used, placed_cells, topic_counts)
+        moves = collect_moves(board, used, used_conflicts, placed_cells, topic_counts)
         if not moves:
             return None
         for _, idx, sr, sc, direction, crossings, new_cells in moves[:8]:
             cand = pool[idx]
+            added_conflicts = [ck for ck in cand.conflict_keys if ck not in used_conflicts]
+            for ck in added_conflicts:
+                used_conflicts.add(ck)
             for y, x in new_cells:
                 offset = (x - sc) if direction == "across" else (y - sr)
                 board[y][x] = cand.answer[offset]
@@ -361,6 +369,7 @@ def build_layouts(
             found = dfs(
                 board,
                 used,
+                used_conflicts,
                 placed_cells,
                 placed_by_answer,
                 topic_counts,
@@ -373,6 +382,8 @@ def build_layouts(
             topic_counts[cand.topic] -= 1
             del placed_by_answer[cand.answer]
             used.remove(idx)
+            for ck in added_conflicts:
+                used_conflicts.remove(ck)
             for _ in new_cells:
                 y, x, _ = placed_cells.pop()
                 board[y][x] = EMPTY
@@ -415,6 +426,7 @@ def build_layouts(
         found = dfs(
             board=board,
             used={first_idx},
+            used_conflicts=set(first.conflict_keys),
             placed_cells=placed_cells,
             placed_by_answer={first.answer: first},
             topic_counts={first.topic: 1},

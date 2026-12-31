@@ -182,6 +182,55 @@ def test_katra_extra_unsupported_detail_case() -> None:
     assert res["KATRA"].supported is False
 
 
+def test_creator_five_hard_rules() -> None:
+    # 1. Cross-clue leak: clue for VIRAT must NOT contain another grid answer KOHLI.
+    errs = candidates.check_clue(
+        "VIRAT",
+        "Kohli declined official security after fans swarmed his car",
+        forbidden_answers=["VIRAT", "KOHLI", "SHAH"],
+    )
+    assert any("KOHLI" in e for e in errs)
+
+    # 2. Person-name detection & shared conflict keys (VIRAT and KOHLI share person:KOHLI_VIRAT).
+    art_vk = _art(
+        "vk1",
+        "Virat Kohli declines security",
+        "Cricketer Virat Kohli declined police security in Mysuru. Virat Kohli later returned home.",
+        url="https://example.com/vk",
+    )
+    # 3. Multi-word place fragment SRI from Sri Lanka must be dropped.
+    art_sri = _art(
+        "sl1",
+        "India vs Sri Lanka",
+        "India face Sri Lanka in Pune in the third match.",
+        url="https://example.com/sl",
+    )
+    pool, rej = candidates.verify_proposals(
+        [
+            {"answer": "VIRAT", "article_id": "vk1"},
+            {"answer": "KOHLI", "article_id": "vk1"},
+            {"answer": "SRI", "article_id": "sl1"},
+        ],
+        [art_vk, art_sri],
+        news_date="2026-12-27",
+    )
+    assert rej["name_fragment"] == 1
+    by_ans = {c.answer: c for c in pool}
+    assert set(by_ans) == {"VIRAT", "KOHLI"}
+    assert by_ans["VIRAT"].is_person_name is True
+    assert by_ans["KOHLI"].is_person_name is True
+    assert set(by_ans["VIRAT"].name_keys) & set(by_ans["KOHLI"].name_keys)
+
+    # 4. Person-name clue MUST plainly include 'first name' or 'surname'.
+    assert any("first name" in e for e in candidates.check_clue("KOHLI", "Cricketer who declined security in Mysuru", is_person_name=True))
+    assert candidates.check_clue("KOHLI", "Cricketer's surname after fans mobbed his car", is_person_name=True) == []
+    assert candidates.check_clue("VIRAT", "Cricketer's first name after fans mobbed his car", is_person_name=True) == []
+
+    # 5. Same source URL produces shared conflict key preventing co-placement in grid.
+    vk_grid = [by_ans["VIRAT"].to_grid_candidate(), by_ans["KOHLI"].to_grid_candidate()]
+    assert set(vk_grid[0].conflict_keys) & set(vk_grid[1].conflict_keys)
+
+
 def test_judge_evidence_gate_catches_shreyas_false_positive() -> None:
     passage = (
         "Dasun Shanaka announced himself with a no-look flick for four off Siraj. "
@@ -274,9 +323,9 @@ def test_rebuild_loop_never_ships_rejected_word() -> None:
         candidates.WordCandidate(
             answer=w,
             topic=t,
-            article_id="a1",
-            source_title="Sample title",
-            source_url="https://example.com/1",
+            article_id=f"a-{w}",
+            source_title=f"Sample title {w}",
+            source_url=f"https://example.com/{w.lower()}",
             published_date="2026-12-27",
             tier="H",
             article_len=300,
@@ -330,9 +379,9 @@ def test_rebuild_loop_raises_when_no_all_verified_layout_exists() -> None:
         candidates.WordCandidate(
             answer=w,
             topic=t,
-            article_id="a1",
-            source_title="Sample title",
-            source_url="https://example.com/1",
+            article_id=f"a-{w}",
+            source_title=f"Sample title {w}",
+            source_url=f"https://example.com/{w.lower()}",
             published_date="2026-12-27",
             tier="H",
             article_len=300,

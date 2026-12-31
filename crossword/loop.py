@@ -1,0 +1,309 @@
+from __future__ import annotations
+
+import json
+import time
+from collections import Counter
+from pathlib import Path
+from typing import Any, Callable, Sequence
+
+from crossword import candidates, config, creator, llm, logs, model, news, player
+from starter.check_puzzle import check as check_puzzle
+
+DEFAULT_POOLS_DIR = Path("data/pools")
+DEFAULT_ARTICLES_DIR = Path("data/articles")
+DEFAULT_RATELIMITS_PATH = Path("data/ratelimits.json")
+TOPIC_QUOTAS = {"sports": 3, "entertainment": 3, "current_affairs": 2}
+
+
+def read_remaining_quota(ratelimits_path: Path = DEFAULT_RATELIMITS_PATH) -> dict[str, str]:
+    if not ratelimits_path.exists():
+        return {}
+    raw = json.loads(ratelimits_path.read_text(encoding="utf-8"))
+    out: dict[str, str] = {}
+    for m, info in sorted(raw.items()):
+        hdrs = info.get("headers", {})
+        rem_r = hdrs.get("x-ratelimit-remaining-requests", "?")
+        lim_r = hdrs.get("x-ratelimit-limit-requests", "?")
+        rst_r = hdrs.get("x-ratelimit-reset-requests", "?")
+        rem_t = hdrs.get("x-ratelimit-remaining-tokens", "?")
+        lim_t = hdrs.get("x-ratelimit-limit-tokens", "?")
+        out[m] = f"RPD {rem_r}/{lim_r} (reset {rst_r}), TPM {rem_t}/{lim_t}"
+    return out
+
+
+def estimate_suite_cost(
+    cfg: config.AppConfig,
+    days: Sequence[str],
+    pools_dir: Path = DEFAULT_POOLS_DIR,
+) -> dict[str, dict[str, int]]:
+    uncached_pools = sum(1 for d in days if not (pools_dir / f"{d}.json").exists())
+    return {
+        cfg.llm.creator_cheap_model: {
+            "calls": uncached_pools * 6,
+            "tokens": uncached_pools * 18_000,
+        },
+        cfg.llm.creator_model: {
+            "calls": len(days) * 7,
+            "tokens": len(days) * 18_000,
+        },
+        cfg.llm.player_model: {
+            "calls": len(days) * 15,
+            "tokens": len(days) * 11_000,
+        },
+    }
+
+
+def _load_or_build_pool(
+    day: str,
+    articles: Sequence[news.Article],
+    cfg: config.AppConfig,
+    client: llm.GroqClient,
+    pools_dir: Path,
+) -> list[candidates.WordCandidate]:
+    pool_path = pools_dir / f"{day}.json"
+    if pool_path.exists():
+        raw = json.loads(pool_path.read_text(encoding="utf-8"))
+        return [candidates.WordCandidate.from_dict(item) for item in raw]
+    pool, _, _ = candidates.propose_candidates(
+        articles,
+        news_date=day,
+        client=client,
+        model=cfg.llm.creator_cheap_model,
+        batch_size=10,
+        lead_words=120,
+        max_articles=60,
+        pace=True,
+    )
+    pools_dir.mkdir(parents=True, exist_ok=True)
+    pool_path.write_text(json.dumps([c.to_dict() for c in pool], indent=2, ensure_ascii=False), encoding="utf-8")
+    return pool
+
+
+def _entry_from_saved_puzzle(round_idx: int, puzzle_path: Path, existing_entries: dict[int, dict[str, Any]]) -> dict[str, Any] | None:
+    return existing_entries.get(round_idx)
+
+
+def verify_frozen_player(cfg: config.AppConfig, fingerprint_path: Path = Path("player_fingerprint.txt")) -> str:
+    expected = fingerprint_path.read_text(encoding="utf-8").strip()
+    actual = player.compute_fingerprint(model=cfg.llm.player_model, theta=cfg.player_theta)
+    if actual != expected:
+        raise RuntimeError(f"player fingerprint mismatch: expected {expected[:12]}, got {actual[:12]}")
+    return actual
+
+
+def run_suite(
+    cfg: config.AppConfig,
+    days: Sequence[str],
+    state_dir: Path,
+    out_dir: Path,
+    log_json_path: Path,
+    log_md_path: Path,
+    title: str,
+    puzzle_prefix: str = "base",
+    learning: bool = False,
+    update_fn: Callable[[model.DifficultyModel, dict[str, Any], list[dict[str, Any]]], tuple[model.DifficultyModel, dict[str, Any], str]] | None = None,
+    pools_dir: Path = DEFAULT_POOLS_DIR,
+    articles_dir: Path = DEFAULT_ARTICLES_DIR,
+    seen_days_path: Path = news.DEFAULT_SEEN_DAYS_PATH,
+    client: llm.GroqClient | None = None,
+    mark_seen_reason: str | None = "dev",
+    wait_on_limit_max_s: float = 900.0,
+    sleep_fn: Callable[[float], None] = time.sleep,
+    counters_path: Path | None = None,
+    operation_name: str = "baseline",
+) -> tuple[int, list[dict[str, Any]]]:
+    """Run rounds sequentially with full disk-cache resume and rate-limit pause/wait."""
+    fp = verify_frozen_player(cfg)
+    llm_client = client or llm.GroqClient(
+        cache_dir=cfg.llm.cache_dir,
+        base_url=cfg.llm.base_url,
+        timeout_s=cfg.llm.timeout_s,
+        max_retries=cfg.llm.max_retries,
+    )
+    out_dir.mkdir(parents=True, exist_ok=True)
+    dm = model.DifficultyModel.load(state_dir)
+
+    existing_list: list[dict[str, Any]] = []
+    if log_json_path.exists():
+        existing_list = json.loads(log_json_path.read_text(encoding="utf-8"))
+    existing_by_round = {int(e["round"]): e for e in existing_list}
+
+    entries: list[dict[str, Any]] = []
+    recent_answers: set[str] = set()
+
+    for round_idx, day in enumerate(days, start=1):
+        puzzle_path = out_dir / f"round_{round_idx}.json"
+        if puzzle_path.exists() and round_idx in existing_by_round:
+            saved = json.loads(puzzle_path.read_text(encoding="utf-8"))
+            if not check_puzzle(saved):
+                print(f"RESUME R{round_idx} ({day}): already completed and PASS checker, skipping.")
+                entries.append(existing_by_round[round_idx])
+                recent_answers.update(w["answer"] for w in saved["words"])
+                continue
+
+        before_calls = llm_client.stats.live_calls
+        before_toks = llm_client.stats.total_tokens
+
+        try:
+            arts = news.filter_usable(
+                news.load_articles_file(articles_dir / f"{day}.json"),
+                day,
+                min_words=cfg.min_article_words,
+            )
+            pool = _load_or_build_pool(day, arts, cfg, llm_client, pools_dir)
+            by_ans = {c.answer: c for c in pool}
+
+            last_pred: dict[str, dict[str, float]] = {}
+
+            def choose_fn(lays: list[Any]) -> tuple[Any, dict[str, str]]:
+                lay, styles, pred = creator.choose_layout_and_styles(
+                    lays,
+                    by_ans,
+                    dm,
+                    seed=cfg.seed + round_idx * 101,
+                    n_runs=dm.policy.mc_runs,
+                    recent_answers=recent_answers,
+                )
+                last_pred.clear()
+                last_pred.update(pred)
+                return lay, styles
+
+            verified = candidates.build_verified_puzzle_layout(
+                pool=pool,
+                choose_layout_fn=choose_fn,
+                clue_fn=lambda reqs: candidates.generate_clues(
+                    reqs, client=llm_client, model=cfg.llm.creator_model, batch_size=6, pace=True
+                ),
+                judge_fn=lambda items: candidates.judge_clues(
+                    items, client=llm_client, model=cfg.llm.creator_model, pace=True
+                ),
+                seed=cfg.seed + round_idx * 101,
+                k=15,
+                topic_quotas=TOPIC_QUOTAS,
+                max_loops=3,
+                extra_loops=3,
+            )
+
+            puzzle_id = f"{puzzle_prefix}-{round_idx}"
+            puzzle = creator.assemble_puzzle(
+                puzzle_id=puzzle_id,
+                news_date=day,
+                layout=verified.layout,
+                clues=verified.clues,
+                styles=verified.styles,
+                by_answer=by_ans,
+            )
+            pub = creator.puzzle_public(puzzle)
+            answers = {w["id"]: w["answer"] for w in puzzle["words"]}
+
+            plays: list[dict[str, Any]] = []
+            details: list[dict[str, Any]] = []
+            for persona in logs.PERSONAS:
+                corpus = player.build_corpus(arts, persona)
+                res = player.play_puzzle(
+                    puzzle_pub=pub,
+                    persona=persona,
+                    corpus=corpus,
+                    client=llm_client,
+                    model=cfg.llm.player_model,
+                    answer_checker=lambda wid, guess: guess == answers[wid],
+                    theta=cfg.player_theta,
+                )
+                plays.append(res["play"])
+                details.append(res)
+
+            puzzle["plays"] = plays
+            errs = check_puzzle(puzzle)
+            if errs:
+                raise RuntimeError(f"puzzle failed checker on R{round_idx} ({day}): {errs}")
+
+        except llm.RateLimitPauseError as exc:
+            if exc.retry_after_s is not None and exc.retry_after_s <= wait_on_limit_max_s:
+                print(f"RATE LIMIT on {exc.model}; waiting {exc.retry_after_s:.0f}s then resuming...")
+                sleep_fn(exc.retry_after_s + 2.0)
+                return run_suite(
+                    cfg=cfg,
+                    days=days,
+                    state_dir=state_dir,
+                    out_dir=out_dir,
+                    log_json_path=log_json_path,
+                    log_md_path=log_md_path,
+                    title=title,
+                    puzzle_prefix=puzzle_prefix,
+                    learning=learning,
+                    update_fn=update_fn,
+                    pools_dir=pools_dir,
+                    articles_dir=articles_dir,
+                    seen_days_path=seen_days_path,
+                    client=llm_client,
+                    mark_seen_reason=mark_seen_reason,
+                    wait_on_limit_max_s=wait_on_limit_max_s,
+                    sleep_fn=sleep_fn,
+                    counters_path=counters_path,
+                    operation_name=operation_name,
+                )
+            print(
+                f"PAUSED on rate limit ({exc.model}, retry_after={exc.retry_after_s}s). "
+                f"Completed {len(entries)}/{len(days)} rounds. Re-run the exact same command to resume from cache."
+            )
+            logs.write_log(entries, log_json_path, log_md_path, title=title)
+            return 3, entries
+
+        puzzle_path.write_text(json.dumps(puzzle, indent=2, ensure_ascii=False), encoding="utf-8")
+        if mark_seen_reason:
+            news.mark_day_seen(day, reason=mark_seen_reason, path=seen_days_path)
+
+        solves = {p["persona"]: int(p["words_solved"]) for p in plays}
+        gave_up = {p["persona"]: bool(p["gave_up"]) for p in plays}
+        pred_means = {p: float(last_pred[p]["mean_solves"]) for p in logs.PERSONAS}
+        total_dist = sum(abs(solves[p] - cfg.target_center) for p in logs.PERSONAS)
+        in_band = sum(1 for p in logs.PERSONAS if cfg.target_band[0] <= solves[p] <= cfg.target_band[1])
+        comp = {
+            "topics": dict(sorted(Counter(w["topic"] for w in puzzle["words"]).items())),
+            "tiers": dict(sorted(Counter(by_ans[w["answer"]].tier for w in puzzle["words"]).items())),
+            "styles": dict(sorted(Counter(verified.styles.values()).items())),
+        }
+
+        cell_deltas: dict[str, Any] = {}
+        change_summary = "learning off (frozen round-0 state)"
+        if learning and update_fn is not None:
+            dm, cell_deltas, change_summary = update_fn(dm, puzzle, details)
+
+        entry = {
+            "round": round_idx,
+            "news_date": day,
+            "puzzle_id": puzzle_id,
+            "solves": solves,
+            "gave_up": gave_up,
+            "total_dist_to_target": round(total_dist, 3),
+            "personas_in_band": in_band,
+            "predicted": {p: round(pred_means[p], 3) for p in logs.PERSONAS},
+            "cell_deltas": cell_deltas,
+            "change_summary": change_summary,
+            "composition": comp,
+            "judge_loops": verified.loops_used,
+            "judge_rejections": len(verified.rejected_events),
+            "player_fingerprint": fp,
+            "live_calls": llm_client.stats.live_calls - before_calls,
+            "total_tokens": llm_client.stats.total_tokens - before_toks,
+        }
+        entries.append(entry)
+        recent_answers.update(w["answer"] for w in puzzle["words"])
+        logs.write_log(entries, log_json_path, log_md_path, title=title)
+        print(
+            f"R{round_idx} {day} PASS | spo={solves['sports_fan']} ent={solves['entertainment_fan']} "
+            f"ca={solves['current_affairs_fan']} | in_band={in_band}/3 | "
+            f"calls={entry['live_calls']} tok={entry['total_tokens']}"
+        )
+
+    if counters_path is not None and entries:
+        data: dict[str, Any] = {}
+        if counters_path.exists():
+            data = json.loads(counters_path.read_text(encoding="utf-8"))
+        data[operation_name] = {
+            "tokens_per_day": int(sum(e["total_tokens"] for e in entries) / len(entries)),
+            "calls_per_day": int(sum(e["live_calls"] for e in entries) / len(entries)),
+        }
+        counters_path.parent.mkdir(parents=True, exist_ok=True)
+        counters_path.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+    return 0, entries

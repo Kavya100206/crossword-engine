@@ -1,0 +1,244 @@
+{
+  "puzzle_id": "base-4",
+  "news_date": "2026-12-28",
+  "grid": [
+    "#M#B###S#",
+    "IYER###U#",
+    "#L#O###N#",
+    "#A##S##R#",
+    "SINGH##I#",
+    "####E##S#",
+    "#RAPID#E#",
+    "####K##R#",
+    "###CHAOS#"
+  ],
+  "words": [
+    {
+      "id": "1D",
+      "direction": "down",
+      "row": 1,
+      "col": 2,
+      "answer": "MYLAI",
+      "clue": "First name of nagaswaram player featured in the Madhuradhwani concert.",
+      "topic": "entertainment",
+      "source": {
+        "title": "Mylai Karthikeyan’s nagaswaram shines in an experimental musical setting",
+        "url": "https://www.thehindu.com/entertainment/music/mylai-karthikeyan-nagaswaram-experimental-chamber-concert-madhuradhwani/article71864873.ece",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "2D",
+      "direction": "down",
+      "row": 1,
+      "col": 4,
+      "answer": "BRO",
+      "clue": "The three-letter road-maintenance body that aided the Sonamarg evacuation.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Relief for tourists in Sonamarg as snowfall lets up after 3 days; evacuation gathers pace",
+        "url": "https://indianexpress.com/article/india/major-challenge-omar-abdullah-on-sonamarg-snow-clearance-as-fuel-shortage-hits-rescue-scores-of-tourists-stranded-11024526/",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "3D",
+      "direction": "down",
+      "row": 1,
+      "col": 8,
+      "answer": "SUNRISERS",
+      "clue": "First name of the IPL side linked to a Melbourne franchise bid, per the report",
+      "topic": "sports",
+      "source": {
+        "title": "IPL franchise among six in fray to buy Melbourne Renegades for $200 million",
+        "url": "https://indianexpress.com/article/sports/cricket/ipl-franchise-in-fray-buy-melbourne-renegades-bbl-11024500/",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "4A",
+      "direction": "across",
+      "row": 2,
+      "col": 1,
+      "answer": "IYER",
+      "clue": "Surname of the India T20I skipper praised by Gavaskar after a 51-run knock",
+      "topic": "sports",
+      "source": {
+        "title": "‘Class always tells in the end’: Sunil Gavaskar’s high praise for Shreyas Iyer",
+        "url": "https://indianexpress.com/article/sports/cricket/shreyas-iyer-sunil-gavaskar-praise-class-india-sri-lanka-11024274/",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "5D",
+      "direction": "down",
+      "row": 4,
+      "col": 5,
+      "answer": "SHEIKH",
+      "clue": "Surname of Bangladesh prime minister Hasina who arrived in India on a Bangladesh Air Force aircraft",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Sheikh Hasina came to India legally, decided to go back ‘of her own will’",
+        "url": "https://indianexpress.com/article/india/sheikh-hasina-return-request-vikram-misri-india-sources-extradition-bangladesh-11023917/",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "6A",
+      "direction": "across",
+      "row": 5,
+      "col": 1,
+      "answer": "SINGH",
+      "clue": "Surname of the most expensive HIL buy returning from injury, as noted",
+      "topic": "sports",
+      "source": {
+        "title": "Manpreet Singh eyes strong comeback in HIL, sets sights on LA Olympics",
+        "url": "https://www.thehindu.com/sport/hockey/manpreet-singh-eyes-strong-comeback-in-hil-sets-sights-on-la-olympics/article71864791.ece",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "7A",
+      "direction": "across",
+      "row": 7,
+      "col": 2,
+      "answer": "RAPID",
+      "clue": "World ___ Championship segment in Istanbul",
+      "topic": "sports",
+      "source": {
+        "title": "143.2 Elo gain and 778 ranks climbed in 2 days! This 12-year-old Indian girl has set World Rapid Championship on fire",
+        "url": "https://indianexpress.com/article/sports/chess/charvi-143-elo-jump-world-rapid-championship-2026-istanbul-11023699/",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "8A",
+      "direction": "across",
+      "row": 9,
+      "col": 4,
+      "answer": "CHAOS",
+      "clue": "Word describing the controlled environment the spinner calls his sport",
+      "topic": "current_affairs",
+      "source": {
+        "title": "‘Controlled chaos’: the South African spinners looking to take motorsport to new heights",
+        "url": "https://www.theguardian.com/world/2026/dec/28/south-africa-spinning-motorsport",
+        "published_date": "2026-12-28"
+      }
+    }
+  ],
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "4A",
+          "guess": "IYER"
+        },
+        {
+          "word": "5D",
+          "guess": "HASINA"
+        },
+        {
+          "word": "6A",
+          "guess": "SINGH"
+        },
+        {
+          "word": "7A",
+          "guess": "RAPID"
+        },
+        {
+          "word": "1D",
+          "guess": ""
+        },
+        {
+          "word": "2D",
+          "guess": ""
+        },
+        {
+          "word": "3D",
+          "guess": ""
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 3
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "1D",
+          "guess": "MYLAI"
+        },
+        {
+          "word": "4A",
+          "guess": "IYER"
+        },
+        {
+          "word": "5D",
+          "guess": "HASINA"
+        },
+        {
+          "word": "7A",
+          "guess": "RAPID"
+        },
+        {
+          "word": "8A",
+          "guess": "CHAOS"
+        },
+        {
+          "word": "6A",
+          "guess": "SINGH"
+        },
+        {
+          "word": "2D",
+          "guess": ""
+        },
+        {
+          "word": "3D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 5
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "5D",
+          "guess": "HASINA"
+        },
+        {
+          "word": "2D",
+          "guess": "BRO"
+        },
+        {
+          "word": "4A",
+          "guess": "IYER"
+        },
+        {
+          "word": "7A",
+          "guess": "RAPID"
+        },
+        {
+          "word": "6A",
+          "guess": "SINGH"
+        },
+        {
+          "word": "1D",
+          "guess": "MYLAI"
+        },
+        {
+          "word": "8A",
+          "guess": "CHAOS"
+        },
+        {
+          "word": "3D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 6
+    }
+  ]
+}

@@ -18,6 +18,15 @@ DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
 RATE_LIMIT_PREFIX = "x-ratelimit-"
 
 
+class RateLimitPauseError(RuntimeError):
+    """Raised when a model hits a long rate limit so a run can wait or resume cleanly."""
+
+    def __init__(self, model: str, retry_after_s: float | None, message: str) -> None:
+        super().__init__(message)
+        self.model = model
+        self.retry_after_s = retry_after_s
+
+
 @dataclass
 class HttpResponse:
     status_code: int
@@ -97,7 +106,7 @@ def _parse_retry_after(value: str | None) -> float | None:
         delay = float(value.strip())
     except ValueError:
         return None
-    return max(0.0, min(delay, 60.0))
+    return max(0.0, delay)
 
 
 class GroqClient:
@@ -276,9 +285,16 @@ class GroqClient:
                 retry_after = _parse_retry_after(
                     resp.headers.get("retry-after") or resp.headers.get("Retry-After")
                 )
+                if resp.status_code == 429 and retry_after is not None and retry_after > 60.0:
+                    raise RateLimitPauseError(model, retry_after, str(last_err))
                 delay = retry_after if retry_after is not None else min(2.0 ** attempt, 30.0)
                 self._sleep_fn(delay)
                 continue
+            if resp.status_code == 429:
+                retry_after = _parse_retry_after(
+                    resp.headers.get("retry-after") or resp.headers.get("Retry-After")
+                )
+                raise RateLimitPauseError(model, retry_after, str(last_err))
             raise last_err
 
         raise last_err or RuntimeError("Groq request failed")
@@ -315,7 +331,8 @@ class GroqClient:
                 "role": "user",
                 "content": (
                     f"Your previous output was invalid: {first_error}. "
-                    "Return ONLY valid JSON matching the required schema, with no prose."
+                    "Return the COMPLETE valid JSON matching the required schema with ALL required items "
+                    "(not only the missing ones), with no prose."
                 ),
             },
         ]
