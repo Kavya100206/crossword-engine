@@ -24,12 +24,42 @@ STOPWORDS = {
 }
 
 STALE_WORDS = ("current", "latest", "new", "now", "today", "yesterday", "tomorrow")
+_NAME_META_RE = re.compile(
+    r"\b(?:first name|last name|surname|given name|family name|middle name)\b",
+    flags=re.IGNORECASE,
+)
 _DATE_HINT_RE = re.compile(
     r"\b(?:20\d{2}|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|"
     r"january|february|march|april|june|july|august|september|october|november|december|"
     r"\d{1,2}/\d{1,2})\b",
     flags=re.IGNORECASE,
 )
+_UNICODE_ASCII_MAP = str.maketrans(
+    {
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u2010": "-",
+        "\u2011": "-",
+        "\u2012": "-",
+        "\u2013": "-",
+        "\u2014": "-",
+        "\u2212": "-",
+        "\u00a0": " ",
+        "\u202f": " ",
+        "\u2009": " ",
+        "\u2026": "...",
+    }
+)
+
+
+def normalize_clue_ascii(text: str) -> str:
+    return re.sub(r"\s+", " ", text.translate(_UNICODE_ASCII_MAP)).strip()
+
+
+def _norm_for_verbatim(text: str) -> str:
+    return normalize_clue_ascii(_strip_accents(text)).lower()
 
 
 @dataclass(frozen=True)
@@ -62,10 +92,12 @@ class JudgeResult:
     supported: bool
     unique: bool
     reason: str
+    evidence: str = ""
+    evidence_ok: bool = True
 
     @property
     def passed(self) -> bool:
-        return self.supported and self.unique
+        return self.supported and self.unique and self.evidence_ok
 
 
 @dataclass(frozen=True)
@@ -155,13 +187,16 @@ def verify_proposals(
             rejections["bad_url"] += 1
             continue
         pat = _whole_word_pattern(ans)
-        if not pat.search(_strip_accents(art.text)) and not pat.search(_strip_accents(art.title)):
-            rejections["not_in_article"] += 1
+        in_body = bool(pat.search(_strip_accents(art.text)))
+        in_own_title = bool(pat.search(_strip_accents(art.title)))
+        if not in_body:
+            rejections["headline_only" if in_own_title else "not_in_article"] += 1
             continue
 
         in_headline = any(pat.search(_strip_accents(h)) for h in all_headlines)
         freq = sum(1 for t in all_texts if pat.search(_strip_accents(t)))
-        passage = extract_passage(f"{art.title}. {art.text}", ans, window_words=passage_words)
+        # Center passage strictly on the body sentence containing the answer, never the headline.
+        passage = extract_passage(art.text, ans, window_words=passage_words)
         kept.append(
             WordCandidate(
                 answer=ans,
@@ -184,12 +219,14 @@ def verify_proposals(
 def check_clue(answer: str, clue: str, min_len: int = 20, max_len: int = 110) -> list[str]:
     """Deterministic clue checks reusing starter/check_puzzle.py substring rule."""
     errs: list[str] = []
-    text = clue.strip()
+    text = normalize_clue_ascii(clue)
     if len(text) < min_len or len(text) > max_len:
         errs.append(f"clue length {len(text)} outside [{min_len}, {max_len}]")
     # Exact rule from starter/check_puzzle.py
     if answer.lower() in re.sub(r"[^a-z]", "", text.lower()):
         errs.append("clue contains the answer")
+    if _NAME_META_RE.search(text):
+        errs.append("meta name wordplay not allowed")
     low = text.lower()
     if not _DATE_HINT_RE.search(text):
         for sw in STALE_WORDS:
@@ -231,7 +268,7 @@ def _validate_clues_response(data: Any, expected_answers: Sequence[str]) -> dict
         if not isinstance(item, dict):
             continue
         ans = normalize_answer(str(item.get("answer") or ""))
-        clue = str(item.get("clue") or "").strip()
+        clue = normalize_clue_ascii(str(item.get("clue") or ""))
         if ans and clue:
             found[ans] = clue
     missing = [a for a in expected_answers if a not in found]
@@ -240,7 +277,11 @@ def _validate_clues_response(data: Any, expected_answers: Sequence[str]) -> dict
     return {a: found[a] for a in expected_answers}
 
 
-def validate_judge_response(data: Any, expected_answers: Sequence[str]) -> dict[str, JudgeResult]:
+def validate_judge_response(
+    data: Any,
+    expected_answers: Sequence[str],
+    passages: dict[str, str] | None = None,
+) -> dict[str, JudgeResult]:
     if isinstance(data, dict) and isinstance(data.get("results"), list):
         items = data["results"]
     elif isinstance(data, list):
@@ -254,14 +295,30 @@ def validate_judge_response(data: Any, expected_answers: Sequence[str]) -> dict[
         ans = normalize_answer(str(item.get("answer") or ""))
         if not isinstance(item.get("supported"), bool) or not isinstance(item.get("unique"), bool):
             raise ValueError(f"judge result for {ans} must have boolean supported and unique")
-        reason = str(item.get("reason") or "").strip()
-        if ans:
-            found[ans] = JudgeResult(
-                answer=ans,
-                supported=item["supported"],
-                unique=item["unique"],
-                reason=reason,
-            )
+        evidence = normalize_clue_ascii(str(item.get("evidence") or ""))
+        reason = normalize_clue_ascii(str(item.get("reason") or ""))
+        if not ans:
+            continue
+        supported = item["supported"]
+        unique = item["unique"]
+        evidence_ok = True
+        if supported and unique and passages is not None and ans in passages:
+            norm_ev = _norm_for_verbatim(evidence)
+            norm_pas = _norm_for_verbatim(passages[ans])
+            if not norm_ev or norm_ev not in norm_pas:
+                evidence_ok = False
+                reason = f"Code gate rejected: evidence not verbatim in body passage ({reason})"
+            elif not _whole_word_pattern(ans).search(norm_ev):
+                evidence_ok = False
+                reason = f"Code gate rejected: evidence does not contain answer {ans} ({reason})"
+        found[ans] = JudgeResult(
+            answer=ans,
+            supported=supported,
+            unique=unique,
+            reason=reason,
+            evidence=evidence,
+            evidence_ok=evidence_ok,
+        )
     missing = [a for a in expected_answers if a not in found]
     if missing:
         raise ValueError(f"missing judge results for: {', '.join(missing)}")
@@ -372,20 +429,21 @@ def generate_clues(
         chunk = requests_list[start : start + batch_size]
         expected = [c.answer for c, _ in chunk]
         items_text = "\n".join(
-            f"- answer: {c.answer} | len: {len(c.answer)} | style: {style} | "
-            f"headline: {c.source_title}\n  passage: {c.passage}"
+            f"- answer: {c.answer} | len: {len(c.answer)} | style: {style}\n  passage: {c.passage}"
             for c, style in chunk
         )
         prompt = (
-            "Write ONE concise crossword clue per answer below using ONLY the given headline/passage.\n"
+            "Write ONE concise crossword clue per answer below using ONLY the given body passage.\n"
             "Styles:\n"
-            "- direct: close to headline/lead wording, clear factual reference.\n"
+            "- direct: clear factual reference to the passage wording.\n"
             "- indirect: describe it obliquely using one concrete fact from the passage.\n"
             "Hard rules:\n"
-            "- 20 to 110 characters per clue.\n"
+            "- 20 to 110 characters per clue, plain ASCII punctuation.\n"
             "- Do NOT include the answer letters consecutively anywhere in the clue (even inside another word!).\n"
+            "- Do NOT write near-copies of the headline.\n"
+            "- Do NOT use wordplay about first name, last name, surname, or given name.\n"
+            "- Copy every role, title, action, and number accurately from the passage (do not swap people or titles).\n"
             "- Avoid undated stale words: current, latest, new, now, today, yesterday, tomorrow.\n"
-            "- Do not reveal the answer in quotes.\n"
             'Return ONLY valid JSON: {"clues": [{"answer": "WORD", "clue": "..."}]}\n\n'
             + items_text
         )
@@ -409,28 +467,33 @@ def judge_clues(
     model: str,
     pace: bool = True,
 ) -> dict[str, JudgeResult]:
-    """Batch-judge clues using only the passage around each answer."""
+    """Batch-judge clues using only the body passage and require verbatim evidence."""
     if not items:
         return {}
     expected = [c.answer for c, _ in items]
+    passages = {c.answer: c.passage for c, _ in items}
     body = "\n\n".join(
         f"[{i + 1}] answer: {c.answer}\nclue: {clue}\npassage: {c.passage}"
         for i, (c, clue) in enumerate(items)
     )
     prompt = (
-        "You are a strict crossword grounding judge. For each item, decide ONLY from its passage:\n"
-        "- supported: true iff every factual claim in the clue is backed by the passage and matches the answer.\n"
-        "- unique: true iff the clue reasonably points to the given answer and not a different obvious word from the passage.\n"
+        "You are a strict crossword grounding judge. Judge ONLY from each item's body passage.\n"
+        "Rules:\n"
+        "- evidence: copy ONE exact sentence verbatim from the passage that directly contains the answer and backs the clue (empty string if none).\n"
+        "- supported: true iff EVERY role, title, action, person, and number in the clue matches that evidence verbatim. "
+        "Reject if any role/title differs (e.g. Defence Minister != Defence chief), if an action belongs to someone else, or if the number differs.\n"
+        "- unique: true iff the clue points clearly to the given answer and NOT another obvious word from the passage. "
+        "Reject if the answer is only part of a multi-word name and the clue does not make unambiguously clear which part is wanted (or uses first-name/surname wordplay).\n"
         "- reason: one short sentence.\n"
-        'Return ONLY valid JSON: {"results": [{"answer": "WORD", "supported": true, "unique": true, "reason": "..."}]}\n\n'
+        'Return ONLY valid JSON: {"results": [{"answer": "WORD", "supported": true, "unique": true, "evidence": "...", "reason": "..."}]}\n\n'
         + body
     )
     parsed, res = client.chat_json(
         model=model,
         messages=[{"role": "user", "content": prompt}],
-        validator=lambda d, exp=expected: validate_judge_response(d, exp),
+        validator=lambda d, exp=expected, pas=passages: validate_judge_response(d, exp, passages=pas),
         temperature=0.0,
-        max_tokens=1800,
+        max_tokens=2000,
         extra_params=_model_extra_params(model),
     )
     if pace:

@@ -18,6 +18,7 @@ target_band = [5, 6]
 target_center = 5.5
 seed = 42
 min_article_words = 250
+player_theta = 0.5
 
 [llm]
 base_url = "https://api.groq.com/openai/v1"

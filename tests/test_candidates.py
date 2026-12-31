@@ -120,10 +120,108 @@ def test_clue_checks_reject_hidden_substring_length_and_stale() -> None:
     assert candidates.check_clue("WICKET", "It fell on the last ball to seal a one-run win") == []
 
 
+def test_headline_only_answer_dropped_and_body_passage_centered() -> None:
+    headline_only = _art(
+        "h1",
+        "Captain Shreyas Iyer rediscovers touch",
+        "Dasun Shanaka smashed a no-look flick for four off Siraj before India won by 17 runs.",
+    )
+    pool, rej = candidates.verify_proposals(
+        [{"answer": "SHREYAS", "article_id": "h1"}],
+        [headline_only],
+        news_date="2026-12-27",
+    )
+    assert pool == []
+    assert rej["headline_only"] == 1
+
+    # When SHREYAS appears later in the body, passage must center on that body sentence, NOT headline/Shanaka intro.
+    intro = " ".join(f"shanaka{i}" for i in range(130))
+    body = f"{intro}. Late on, Shreyas guided the chase calmly with a half-century. " + " ".join(
+        f"end{i}" for i in range(130)
+    )
+    with_body = _art("h2", "Captain Shreyas Iyer rediscovers touch", body)
+    pool2, _ = candidates.verify_proposals(
+        [{"answer": "SHREYAS", "article_id": "h2"}],
+        [with_body],
+        news_date="2026-12-27",
+        passage_words=60,
+    )
+    assert len(pool2) == 1
+    assert "shreyas guided the chase calmly" in pool2[0].passage.lower()
+    assert not pool2[0].passage.startswith("Captain Shreyas Iyer")
+
+
+def test_clue_checks_reject_name_meta_and_normalize_ascii() -> None:
+    assert candidates.normalize_clue_ascii("Captain\u2019s Rs\u202f343\u2011crore win") == "Captain's Rs 343-crore win"
+    errs = candidates.check_clue("SHAH", "Box-office king's first name in a big hit")
+    assert any("name wordplay" in e for e in errs)
+    errs2 = candidates.check_clue("SINGH", "Minister's surname after the defence speech")
+    assert any("name wordplay" in e for e in errs2)
+
+
+def test_judge_evidence_gate_catches_shreyas_false_positive() -> None:
+    passage = (
+        "Dasun Shanaka announced himself with a no-look flick for four off Siraj. "
+        "Later, Captain Shreyas Iyer steered India through the middle overs calmly."
+    )
+    # 1. Evidence is verbatim in passage, but credits Shanaka and does NOT contain SHREYAS -> REJECT!
+    bad_ev = candidates.validate_judge_response(
+        [
+            {
+                "answer": "SHREYAS",
+                "supported": True,
+                "unique": True,
+                "evidence": "Dasun Shanaka announced himself with a no-look flick for four off Siraj.",
+                "reason": "Claims flick matches.",
+            }
+        ],
+        expected_answers=["SHREYAS"],
+        passages={"SHREYAS": passage},
+    )
+    assert bad_ev["SHREYAS"].passed is False
+    assert bad_ev["SHREYAS"].evidence_ok is False
+    assert "answer" in bad_ev["SHREYAS"].reason.lower()
+
+    # 2. Fabricated evidence not in passage -> REJECT!
+    fake_ev = candidates.validate_judge_response(
+        [
+            {
+                "answer": "SHREYAS",
+                "supported": True,
+                "unique": True,
+                "evidence": "Shreyas played a no-look flick in the final over.",
+                "reason": "Hallucinated sentence.",
+            }
+        ],
+        expected_answers=["SHREYAS"],
+        passages={"SHREYAS": passage},
+    )
+    assert fake_ev["SHREYAS"].passed is False
+    assert fake_ev["SHREYAS"].evidence_ok is False
+    assert "verbatim" in fake_ev["SHREYAS"].reason.lower()
+
+    # 3. Verbatim evidence containing SHREYAS -> PASS!
+    good_ev = candidates.validate_judge_response(
+        [
+            {
+                "answer": "SHREYAS",
+                "supported": True,
+                "unique": True,
+                "evidence": "Later, Captain Shreyas Iyer steered India through the middle overs calmly.",
+                "reason": "Direct match.",
+            }
+        ],
+        expected_answers=["SHREYAS"],
+        passages={"SHREYAS": passage},
+    )
+    assert good_ev["SHREYAS"].passed is True
+    assert good_ev["SHREYAS"].evidence_ok is True
+
+
 def test_judge_validator_requires_schema() -> None:
     valid = [
-        {"answer": "WICKET", "supported": True, "unique": True, "reason": "Clear match"},
-        {"answer": "ALBUM", "supported": False, "unique": True, "reason": "Wrong count"},
+        {"answer": "WICKET", "supported": True, "unique": True, "evidence": "The wicket fell.", "reason": "Clear match"},
+        {"answer": "ALBUM", "supported": False, "unique": True, "evidence": "", "reason": "Wrong count"},
     ]
     parsed = candidates.validate_judge_response(valid, expected_answers=["WICKET", "ALBUM"])
     assert len(parsed) == 2
@@ -175,6 +273,8 @@ def test_rebuild_loop_never_ships_rejected_word() -> None:
                 supported=(c.answer != "BADWORD"),
                 unique=(c.answer != "BADWORD"),
                 reason="bad" if c.answer == "BADWORD" else "ok",
+                evidence=c.passage if c.answer != "BADWORD" else "",
+                evidence_ok=(c.answer != "BADWORD"),
             )
             for c, _ in items
         }
