@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import time
 from collections import Counter
 from pathlib import Path
@@ -91,6 +92,13 @@ def verify_frozen_player(cfg: config.AppConfig, fingerprint_path: Path = Path("p
     return actual
 
 
+def current_code_commit() -> str:
+    try:
+        return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip()
+    except Exception:
+        return "unknown"
+
+
 def run_suite(
     cfg: config.AppConfig,
     days: Sequence[str],
@@ -114,6 +122,7 @@ def run_suite(
 ) -> tuple[int, list[dict[str, Any]]]:
     """Run rounds sequentially with full disk-cache resume and rate-limit pause/wait."""
     fp = verify_frozen_player(cfg)
+    commit_hash = current_code_commit()
     llm_client = client or llm.GroqClient(
         cache_dir=cfg.llm.cache_dir,
         base_url=cfg.llm.base_url,
@@ -139,6 +148,10 @@ def run_suite(
                 print(f"RESUME R{round_idx} ({day}): already completed and PASS checker, skipping.")
                 entries.append(existing_by_round[round_idx])
                 recent_answers.update(w["answer"] for w in saved["words"])
+                if learning:
+                    next_state = state_dir.parent / f"round_{round_idx}"
+                    if (next_state / "difficulty_model.json").exists():
+                        dm = model.DifficultyModel.load(next_state)
                 continue
 
         before_calls = llm_client.stats.live_calls
@@ -305,6 +318,7 @@ def run_suite(
             "judge_loops": verified.loops_used,
             "judge_rejections": len(verified.rejected_events),
             "player_fingerprint": fp,
+            "code_commit": commit_hash,
             "live_calls": llm_client.stats.live_calls - before_calls,
             "total_tokens": llm_client.stats.total_tokens - before_toks,
         }

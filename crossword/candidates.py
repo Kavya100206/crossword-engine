@@ -393,6 +393,7 @@ def validate_judge_response(
     data: Any,
     expected_answers: Sequence[str],
     passages: dict[str, str] | None = None,
+    allow_missing: bool = False,
 ) -> dict[str, JudgeResult]:
     if isinstance(data, dict) and isinstance(data.get("results"), list):
         items = data["results"]
@@ -433,7 +434,18 @@ def validate_judge_response(
         )
     missing = [a for a in expected_answers if a not in found]
     if missing:
-        raise ValueError(f"missing judge results for: {', '.join(missing)}")
+        if not allow_missing:
+            raise ValueError(f"missing judge results for: {', '.join(missing)}")
+        for ans in missing:
+            print(f"JUDGE_OMITTED_FAIL_CLOSED: {ans} (marked rejected after repair retry)")
+            found[ans] = JudgeResult(
+                answer=ans,
+                supported=False,
+                unique=False,
+                reason="judge omitted word after repair",
+                evidence="",
+                evidence_ok=False,
+            )
     return {a: found[a] for a in expected_answers}
 
 
@@ -602,17 +614,51 @@ def judge_clues(
         'Return ONLY valid JSON: {"results": [{"answer": "WORD", "supported": true, "unique": true, "evidence": "...", "reason": "..."}]}\n\n'
         + body
     )
-    parsed, res = client.chat_json(
+    messages = [{"role": "user", "content": prompt}]
+    extra = _model_extra_params(model)
+    res1 = client.chat(
         model=model,
-        messages=[{"role": "user", "content": prompt}],
-        validator=lambda d, exp=expected, pas=passages: validate_judge_response(d, exp, passages=pas),
+        messages=messages,
         temperature=0.0,
         max_tokens=2000,
-        extra_params=_model_extra_params(model),
+        extra_params=extra,
     )
+    first_err = ""
+    try:
+        parsed1 = json.loads(llm._strip_json_fences(res1.content))
+        out = validate_judge_response(parsed1, expected, passages=passages, allow_missing=False)
+        if pace:
+            _pace_after_live_call(res1)
+        return out
+    except (json.JSONDecodeError, ValueError, TypeError) as exc:
+        first_err = str(exc)
+
     if pace:
-        _pace_after_live_call(res)
-    return parsed
+        _pace_after_live_call(res1)
+    repair_messages = [
+        *messages,
+        {"role": "assistant", "content": res1.content},
+        {
+            "role": "user",
+            "content": (
+                f"Your previous output was invalid: {first_err}. "
+                "Return the COMPLETE valid JSON matching the required schema with ALL required items "
+                "(not only the missing ones), with no prose."
+            ),
+        },
+    ]
+    res2 = client.chat(
+        model=model,
+        messages=repair_messages,
+        temperature=0.0,
+        max_tokens=2000,
+        extra_params=extra,
+    )
+    parsed2 = json.loads(llm._strip_json_fences(res2.content))
+    out2 = validate_judge_response(parsed2, expected, passages=passages, allow_missing=True)
+    if pace:
+        _pace_after_live_call(res2)
+    return out2
 
 
 def build_verified_puzzle_layout(

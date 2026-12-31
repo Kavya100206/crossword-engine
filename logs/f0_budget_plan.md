@@ -24,7 +24,21 @@ Notes:
     - Per persona: 1 call to score & guess all 8 open words (~3k prompt + ~400 out = ~3.4k tok) + 1 batched re-query after crossing letters unlock (~2.2k prompt + ~300 out = ~2.5k tok, average ~1.5 re-queries/persona) -> **2-3 calls/persona = ~7.5 calls, ~18k-22k tok/puzzle** (still blind, memoryless, same persona corpora, same confidence threshold `THETA`).
     - Saves ~4x player RPD (~22 calls/puzzle fewer) AND ~20-30% tokens.
 
-## Clock-time schedule by model (F3-F8, IST)
+## Clock-time schedule by model with TPD (updated 2026-12-31 22:32 IST)
+
+Note: Groq docs list `200,000 TPD` (`VERIFY` in console) and live headers confirm `100 RPD` / `8,000 TPM` per model.
+All 5 dev-day pools are now **cached** (`data/pools/2026-12-25..29.json`), so `openai/gpt-oss-20b` needs **0 calls / 0 tokens** for both official baseline and `run-dev`.
+
+| Window (IST) | Run | `gpt-oss-20b` (RPD / TPD) | `gpt-oss-120b` (RPD / TPD) | `qwen3.8-27b` batched (RPD / TPD) |
+|---|---|---:|---:|---:|
+| 31 Dec 22:35+ | Official `baseline --yes` (start w/ expiring quota) | 0 / 0 | ~35 / ~90k | ~75 / ~55k |
+| 1 Jan (after 17:20 IST reset) | Resume `baseline` if paused + fresh replay (0 live) | 0 / 0 | remainder / <=90k | remainder / <=55k |
+| 1 Jan eve -> 2 Jan AM | `run-dev --yes` (R1 cached = 0 live; R2-R5 fresh) | 0 / 0 | ~28 / ~72k | ~60 / ~44k |
+| 2 Jan PM (freeze) | Leave >=45 RPD and >=60k TPD untouched after 00:30 2 Jan | 0 / 0 | 0 / 0 | <=55 calls / <=40k tok on 2 Jan |
+| **3 Jan 00:30 IST** | **F8 `run-final` (3 unseen days: Dec 31, Jan 1, Jan 2)** | **~18 / ~54k** (<<100 / 200k) | **~21 / ~55k** (<<100 / 200k) | **~45 / ~33k** (<<100 / 200k) |
+
+Measured baseline averages from superseded run (`logs/last_run_counters.json`): ~25 calls / ~39,961 tokens per day across all 3 models combined (`qwen` ~11k tok/day, `120b` ~18k tok/day, `20b` ~18k tok/day when uncached).
+
 
 Assuming worst-case **100 RPD / 8,000 TPM / 200,000 TPD (TPD VERIFY)** per model — and checking **5-day baseline** fits without cutting to 3 days!
 

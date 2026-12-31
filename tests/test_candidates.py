@@ -182,6 +182,94 @@ def test_katra_extra_unsupported_detail_case() -> None:
     assert res["KATRA"].supported is False
 
 
+def test_judge_omitted_word_fails_closed_is_logged_and_rebuilt(tmp_path: Path, capsys) -> None:
+    import json
+    from crossword import llm
+
+    words = [
+        ("WICKET", "sports"),
+        ("MEDAL", "sports"),
+        ("STRIKER", "sports"),
+        ("CAPTAIN", "sports"),
+        ("ALBUM", "entertainment"),
+        ("ACTOR", "entertainment"),
+        ("SINGER", "entertainment"),
+        ("CINEMA", "entertainment"),
+        ("BUDGET", "current_affairs"),
+        ("MERGER", "current_affairs"),
+        ("TARIFF", "current_affairs"),
+        ("VERITY", "sports"),
+    ]
+    pool = [
+        candidates.WordCandidate(
+            answer=w,
+            topic=t,
+            article_id=f"a-{w}",
+            source_title=f"Sample title {w}",
+            source_url=f"https://example.com/{w.lower()}",
+            published_date="2026-12-25",
+            tier="H",
+            article_len=300,
+            freq_in_day=1,
+            passage=f"Clear sentence mentioning {w.lower()} directly.",
+        )
+        for w, t in words
+    ]
+
+    # Always omit VERITY in both initial judge call and repair retry.
+    def fake_post(url: str, headers: dict[str, str], payload: dict) -> llm.HttpResponse:
+        prompt = payload["messages"][0]["content"]
+        items = []
+        for c in pool:
+            if c.answer == "VERITY":
+                continue
+            if f"answer: {c.answer}\n" in prompt:
+                items.append(
+                    {
+                        "answer": c.answer,
+                        "supported": True,
+                        "unique": True,
+                        "evidence": c.passage,
+                        "reason": "Direct match.",
+                    }
+                )
+        return llm.HttpResponse(
+            status_code=200,
+            headers={},
+            body={
+                "choices": [{"message": {"content": json.dumps({"results": items})}}],
+                "usage": {"prompt_tokens": 100, "completion_tokens": 50, "total_tokens": 150},
+            },
+        )
+
+    client = llm.GroqClient(cache_dir=tmp_path / "cache", api_key="test", post_fn=fake_post)
+    result = candidates.build_verified_puzzle_layout(
+        pool=pool,
+        choose_layout_fn=lambda lays: (lays[0], {w.answer: "direct" for w in lays[0].words}),
+        clue_fn=lambda reqs: {c.answer: f"Concrete factual news clue for slot {i + 1}" for i, (c, _) in enumerate(reqs)},
+        judge_fn=lambda items: candidates.judge_clues(items, client=client, model="openai/gpt-oss-120b", pace=False),
+        seed=42,
+        max_loops=3,
+    )
+    out = capsys.readouterr().out
+    assert all(w.answer != "VERITY" for w in result.layout.words)
+    assert all(result.judge_results[w.answer].passed for w in result.layout.words)
+    if "VERITY" in result.banned:
+        assert "JUDGE_OMITTED_FAIL_CLOSED: VERITY" in out
+    else:
+        # Also test judge_clues directly when VERITY is in the batch.
+        direct = candidates.judge_clues(
+            [(pool[-1], "Concrete clue mentioning nothing special"), (pool[0], "Concrete clue for wicket")],
+            client=client,
+            model="openai/gpt-oss-120b",
+            pace=False,
+        )
+        assert direct["VERITY"].passed is False
+        assert direct["VERITY"].evidence_ok is False
+        assert "omitted" in direct["VERITY"].reason.lower()
+        assert "JUDGE_OMITTED_FAIL_CLOSED: VERITY" in capsys.readouterr().out
+
+
 def test_creator_five_hard_rules() -> None:
     # 1. Cross-clue leak: clue for VIRAT must NOT contain another grid answer KOHLI.
     errs = candidates.check_clue(

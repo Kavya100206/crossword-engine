@@ -42,6 +42,7 @@ def write_log(entries: list[dict[str, Any]], json_path: Path, md_path: Path, tit
                 f"- Mean total |solves - 5.5| per round: **{mean_dist:.2f}**",
                 f"- Total live calls / tokens this log: **{tot_calls} / {tot_toks:,}**",
                 f"- Player fingerprint: `{entries[0]['player_fingerprint']}`",
+                f"- Code commit: `{entries[0].get('code_commit', 'unknown')}`",
             ]
         )
         # Composition summary & plain-words changes per round.

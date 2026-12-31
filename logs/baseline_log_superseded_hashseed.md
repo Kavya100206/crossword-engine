@@ -1,3 +1,5 @@
+> SUPERSEDED by the `zlib.crc32` seed determinism fix (`5ea8dc6`). Kept for audit trail only; do not compare against `run-dev`.
+
 # Frozen Baseline Log (learning off, round-0 state)
 
 | Round | Date | Puzzle | spo | ent | ca | Sum |dist-5.5| In [5,6] | Gave up | Pred (spo/ent/ca) | Loops | Rej | Calls | Tokens |

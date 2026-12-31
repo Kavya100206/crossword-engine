@@ -187,6 +187,34 @@ def _cmd_compare_heldout(cfg: config.AppConfig, yes: bool, day: str) -> int:
     return code5
 
 
+def _cmd_run_dev(cfg: config.AppConfig, yes: bool) -> int:
+    ok, msg = budget.check_yes_gate("run-dev", num_days=len(cfg.dates.dev_days), yes=yes)
+    print(msg)
+    per_model = loop.estimate_suite_cost(cfg, cfg.dates.dev_days)
+    remaining = loop.read_remaining_quota()
+    print("Per-model estimate vs remaining quota:")
+    for m, est in per_model.items():
+        rem = remaining.get(m, "unknown")
+        print(f"  - {m}: ~{est['calls']} calls / ~{est['tokens']:,} tok | last remaining: {rem}")
+    if not ok:
+        return 2
+    code, _ = loop.run_suite(
+        cfg=cfg,
+        days=cfg.dates.dev_days,
+        state_dir=Path("creator_state/round_0"),
+        out_dir=Path("logs/dev"),
+        log_json_path=Path("logs/improvement_log.json"),
+        log_md_path=Path("logs/improvement_log.md"),
+        title="Improvement Log (run-dev, learning on)",
+        puzzle_prefix="dev",
+        learning=True,
+        mark_seen_reason="dev",
+        counters_path=budget.DEFAULT_COUNTERS_PATH,
+        operation_name="run-dev",
+    )
+    return code
+
+
 def _cmd_gated(operation: str, cfg: config.AppConfig, yes: bool, not_ready_msg: str) -> int:
     ok, msg = budget.check_yes_gate(operation, num_days=len(cfg.dates.dev_days), yes=yes)
     print(msg)
@@ -248,7 +276,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "snapshot":
         return _cmd_snapshot(cfg, day=args.day, max_per_topic=args.max_per_topic)
     if args.command == "run-dev":
-        return _cmd_gated("run-dev", cfg, yes=args.yes, not_ready_msg="run-dev is implemented in F7.")
+        return _cmd_run_dev(cfg, yes=args.yes)
     if args.command == "baseline":
         return _cmd_baseline(cfg, yes=args.yes)
     if args.command == "compare-heldout":
