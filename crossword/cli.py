@@ -147,6 +147,46 @@ def _cmd_baseline(cfg: config.AppConfig, yes: bool) -> int:
     return code
 
 
+def _cmd_compare_heldout(cfg: config.AppConfig, yes: bool, day: str) -> int:
+    per_model = loop.estimate_suite_cost(cfg, [day, day])
+    remaining = loop.read_remaining_quota()
+    print(f"Held-out comparison on {day} (round_0 vs round_5, learning OFF, same frozen player):")
+    for m, est in per_model.items():
+        print(f"  - {m}: ~{est['calls']} calls / ~{est['tokens']:,} tok | last remaining: {remaining.get(m, 'unknown')}")
+    if not yes:
+        print("Re-run with --yes to proceed (do not run until after F7 and quota allows).")
+        return 2
+    code0, e0 = loop.run_suite(
+        cfg=cfg,
+        days=[day],
+        state_dir=Path("creator_state/round_0"),
+        out_dir=Path("logs/heldout/round_0"),
+        log_json_path=Path("logs/heldout_round_0.json"),
+        log_md_path=Path("logs/heldout_round_0.md"),
+        title=f"Held-out {day} (round_0, learning off)",
+        puzzle_prefix="heldout-r0",
+        learning=False,
+        mark_seen_reason=None,
+    )
+    if code0 != 0:
+        return code0
+    code5, e5 = loop.run_suite(
+        cfg=cfg,
+        days=[day],
+        state_dir=Path("creator_state/round_5"),
+        out_dir=Path("logs/heldout/round_5"),
+        log_json_path=Path("logs/heldout_round_5.json"),
+        log_md_path=Path("logs/heldout_round_5.md"),
+        title=f"Held-out {day} (round_5, learning off)",
+        puzzle_prefix="heldout-r5",
+        learning=False,
+        mark_seen_reason=None,
+    )
+    if code5 == 0 and e0 and e5:
+        print(f"HELDOUT {day}: round_0 in_band={e0[0]['personas_in_band']}/3 dist={e0[0]['total_dist_to_target']} | round_5 in_band={e5[0]['personas_in_band']}/3 dist={e5[0]['total_dist_to_target']}")
+    return code5
+
+
 def _cmd_gated(operation: str, cfg: config.AppConfig, yes: bool, not_ready_msg: str) -> int:
     ok, msg = budget.check_yes_gate(operation, num_days=len(cfg.dates.dev_days), yes=yes)
     print(msg)
@@ -184,6 +224,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_base = sub.add_parser("baseline", help="Run frozen baseline on dev days (requires --yes)")
     p_base.add_argument("--yes", action="store_true")
+
+    p_held = sub.add_parser("compare-heldout", help="Compare round_0 vs round_5 on held-out 2026-12-30 (requires --yes)")
+    p_held.add_argument("--day", default="2026-12-30")
+    p_held.add_argument("--yes", action="store_true")
     return parser
 
 
@@ -207,4 +251,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_gated("run-dev", cfg, yes=args.yes, not_ready_msg="run-dev is implemented in F7.")
     if args.command == "baseline":
         return _cmd_baseline(cfg, yes=args.yes)
+    if args.command == "compare-heldout":
+        return _cmd_compare_heldout(cfg, yes=args.yes, day=args.day)
     return 1

@@ -44,13 +44,21 @@ def write_log(entries: list[dict[str, Any]], json_path: Path, md_path: Path, tit
                 f"- Player fingerprint: `{entries[0]['player_fingerprint']}`",
             ]
         )
-        # Composition summary per round.
+        # Composition summary & plain-words changes per round.
         lines.extend(["", "## Composition & Changes", ""])
         for e in entries:
             comp = e["composition"]
             delta_str = e.get("change_summary", "learning off (frozen round-0 state)")
             lines.append(
-                f"- R{e['round']} ({e['news_date']}): topics={comp['topics']} tiers={comp['tiers']} styles={comp['styles']} | {delta_str}"
+                f"- **R{e['round']} ({e['news_date']})**: {delta_str}  "
+                f"Composition: topics={comp['topics']} tiers={comp['tiers']} styles={comp['styles']}."
             )
+            deltas = e.get("cell_deltas") or {}
+            if deltas:
+                cell_line = ", ".join(
+                    f"{k}: {v['before']:.2f}->{v['after']:.2f} (n={v['obs_added']}/{v['total_obs']})"
+                    for k, v in sorted(deltas.items())
+                )
+                lines.append(f"  - Cells: {cell_line}")
 
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")

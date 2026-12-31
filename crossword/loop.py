@@ -265,9 +265,28 @@ def run_suite(
         }
 
         cell_deltas: dict[str, Any] = {}
+        cal_error: dict[str, float] = {}
+        censored_count = 0
         change_summary = "learning off (frozen round-0 state)"
-        if learning and update_fn is not None:
-            dm, cell_deltas, change_summary = update_fn(dm, puzzle, details)
+        if learning:
+            word_meta = {w["answer"]: (by_ans[w["answer"]].tier, verified.styles[w["answer"]]) for w in puzzle["words"]}
+            prev_comp = entries[-1]["composition"] if entries else None
+            if update_fn is not None:
+                dm, cell_deltas, change_summary = update_fn(dm, puzzle, details)
+            else:
+                dm, upd = model.update_from_round(
+                    dm,
+                    puzzle,
+                    word_meta=word_meta,
+                    pred=pred_means,
+                    prev_composition=prev_comp,
+                    curr_composition=comp,
+                )
+                cell_deltas = upd["cell_deltas"]
+                cal_error = upd["calibration_error"]
+                censored_count = upd["censored_count"]
+                change_summary = upd["plain_summary"]
+                dm.save(state_dir.parent / f"round_{dm.version}")
 
         entry = {
             "round": round_idx,
@@ -278,6 +297,8 @@ def run_suite(
             "total_dist_to_target": round(total_dist, 3),
             "personas_in_band": in_band,
             "predicted": {p: round(pred_means[p], 3) for p in logs.PERSONAS},
+            "calibration_error": cal_error,
+            "censored_count": censored_count,
             "cell_deltas": cell_deltas,
             "change_summary": change_summary,
             "composition": comp,
