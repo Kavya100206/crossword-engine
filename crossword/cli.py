@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
-from crossword import budget, config, llm
+from crossword import budget, config, llm, news
 from starter.check_puzzle import check as check_puzzle
 
 
@@ -72,6 +72,33 @@ def _cmd_ping(cfg: config.AppConfig, role: str, model_override: str | None) -> i
     return 0
 
 
+def _cmd_fetch(
+    cfg: config.AppConfig,
+    days: list[str] | None,
+    max_per_topic: int,
+    refresh: bool,
+) -> int:
+    target_days = days or list(cfg.dates.dev_days) + list(cfg.dates.final_days)
+    data = news.fetch_days(
+        target_days,
+        max_per_topic=max_per_topic,
+        refresh_feeds=refresh,
+    )
+    for mw in (400, 250):
+        print(f"\n=== Usable articles (min_words={mw}) ===")
+        print("date       | tot | spo | ent |  ca | >18 | ist | complete | providers / note")
+        for day in target_days:
+            s = news.summarize_day(day, data.get(day, []), min_words=mw)
+            prov = ",".join(f"{k}:{v}" for k, v in s["providers"].items()) or "none"
+            flag = "yes" if s["complete"] else "no "
+            print(
+                f"{day} | {s['total']:3d} | {s['sports']:3d} | {s['entertainment']:3d} | "
+                f"{s['current_affairs']:3d} | {s['after_18_ist']:3d} | {s['ist_verified']:3d} | "
+                f"{flag}      | {prov} ({s['status']})"
+            )
+    return 0
+
+
 def _cmd_gated(operation: str, cfg: config.AppConfig, yes: bool, not_ready_msg: str) -> int:
     ok, msg = budget.check_yes_gate(operation, num_days=len(cfg.dates.dev_days), yes=yes)
     print(msg)
@@ -95,6 +122,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_ping.add_argument("--role", choices=("creator", "creator-cheap", "player"), default="creator")
     p_ping.add_argument("--model", default=None)
 
+    p_fetch = sub.add_parser("fetch", help="Fetch and cache IST-filtered news articles")
+    p_fetch.add_argument("--days", nargs="*", default=None)
+    p_fetch.add_argument("--max-per-topic", type=int, default=35)
+    p_fetch.add_argument("--refresh", action="store_true")
+
     p_dev = sub.add_parser("run-dev", help="Run 5 dev rounds (requires --yes)")
     p_dev.add_argument("--yes", action="store_true")
 
@@ -115,6 +147,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_models(cfg)
     if args.command == "ping":
         return _cmd_ping(cfg, role=args.role, model_override=args.model)
+    if args.command == "fetch":
+        return _cmd_fetch(cfg, days=args.days, max_per_topic=args.max_per_topic, refresh=args.refresh)
     if args.command == "run-dev":
         return _cmd_gated("run-dev", cfg, yes=args.yes, not_ready_msg="run-dev is implemented in F7.")
     if args.command == "baseline":
