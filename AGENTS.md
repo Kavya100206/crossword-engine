@@ -16,7 +16,7 @@ Deadline: Sunday 3 January 2027, 11:59 pm IST. Late work is worthless, so do not
 1. ONE feature at a time, in the order of docs/04_FEATURE_PLAN.md. Build only what the plan lists. Optional items (O1, O2) are built only if Kavya asks.
 2. Per feature: think (docs/05) -> plan in at most 15 lines -> tests first where you can -> build the smallest thing that passes -> run the real commands -> self-review against R1-R10 -> commit -> send the report -> STOP.
 3. After the report, wait. Do not start the next feature until Kavya writes "approved Fx". If she asks for changes, make them, re-run the tests, commit again, send a short updated report.
-4. Commit locally at the end of each feature with "Fx: <short title>". Do not push unless Kavya writes "push".
+4. Commit locally at the end of each feature with one line saying what was done, with no feature number. Do not push unless Kavya writes "push".
 5. Never work more than one feature ahead.
 
 ## Token discipline (new, hard rules)

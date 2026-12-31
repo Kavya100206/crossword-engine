@@ -1,6 +1,6 @@
 # 04 - Feature plan (F0-F9). One feature at a time. Stop after each report and wait for "approved Fx".
 
-Each feature ends with: tests pass -> commit "Fx: title" -> report (docs/06, at most 10 lines) -> STOP. Estimates are rough hours of work.
+Each feature ends with: tests pass -> commit with one line saying what was done (no feature number) -> report (docs/06, at most 10 lines) -> STOP. Estimates are rough hours of work.
 
 ## F0 (1.5h) - Setup, cached LLM client, budget plan
 Build: repo, package skeleton, config.toml (dates, models, band, seeds), .gitignore, .env.example, README skeleton. llm.py: Groq OpenAI-compatible client, key from env, disk cache by (model, messages, params), retry with backoff, token and call counters, strict JSON helper with validation and one repair retry. cli check using the provided checker logic. Token-estimate helper used by run-dev and baseline (--yes flag).
@@ -25,8 +25,8 @@ Build: creator.py round-0 selection (priors, simulator, 8-cell model, layout cho
 Acceptance: one dev-day puzzle printed as plain text (grid, clues, sources) for Kavya to read; passes the checker WITH plays; isolation tests pass; a second run is identical from cache; predicted vs actual solves printed. Then write player_fingerprint.txt, commit, tag "player-frozen".
 
 ## F5 (2h) - Round runner, improvement log, frozen baseline
-Build: loop.py round runner, logs.py (improvement_log.json and .md written by code), seen-days ledger, `baseline` (learning off) over the 5 dev days with the cost estimate and --yes.
-Acceptance: `baseline --yes` runs end to end; 5 puzzles pass the checker; a log entry per round; a table of solves per persona per round and distance from the band.
+Build: loop.py round runner (must wait on rate limits or resume from cache with the same command and no hand edits), logs.py (improvement_log.json and .md written by code), seen-days ledger, `baseline` (learning off) over the 5 dev days with the cost estimate and --yes.
+Acceptance: `baseline --yes` runs end to end; 5 puzzles pass the checker; rate-limit wait/resume tested; a log entry per round; a table of solves per persona per round and distance from the band.
 
 ## F6 (3h) - Learning and the simulated-player test
 Build: Beta updates with censoring, calibration error, state versioning (creator_state/round_N), log of cell deltas and composition.
