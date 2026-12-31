@@ -1,0 +1,28 @@
+[dates]
+dev_days = [
+  "2026-12-25",
+  "2026-12-26",
+  "2026-12-27",
+  "2026-12-28",
+  "2026-12-29",
+]
+final_days = [
+  "2026-12-31",
+  "2027-01-01",
+  "2027-01-02",
+]
+spare_day = "2026-12-30"
+
+[puzzle]
+target_band = [5, 6]
+target_center = 5.5
+seed = 42
+
+[llm]
+base_url = "https://api.groq.com/openai/v1"
+creator_model = "openai/gpt-oss-120b"
+creator_cheap_model = "openai/gpt-oss-20b"
+player_model = "qwen/qwen3.8-27b"
+cache_dir = "data/llm_cache"
+timeout_s = 60
+max_retries = 4
