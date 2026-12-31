@@ -39,7 +39,7 @@ CLI (`python -m crossword ...`): fetch, make-puzzle, play, run-dev (--yes), base
 - Target pool about 60 words with at least 10 per main topic. Report the real size.
 
 ## 6. Grid engine (grid.py) - pure code
-- Seeded randomized backtracking "grow" search over the pool. Place word 1; repeatedly add a word crossing exactly one existing letter in the perpendicular direction. Placement is legal only if it fits the 9x9; covered cells are empty or hold the same letter; the cells before and after the word are empty or off-grid; and every NEW cell has empty perpendicular neighbours except at the crossing. After 8 words verify with the checker logic. Many restarts, time limit per call (default 3 s).
+- Seeded randomized backtracking "grow" search over the pool. Place word 1; repeatedly add a word crossing one or more existing letters in the perpendicular direction (no consecutive occupied cells along the placed word). Placement is legal only if it fits the 9x9; covered cells are empty or hold the same letter; the cells before and after the word are empty or off-grid; and every NEW cell has empty perpendicular neighbours except at crossings. After 8 words verify with the checker logic. Many restarts, time limit per call (default 3 s).
 - Output K about 15 distinct valid layouts (8 words, positions) per call. Must match check_puzzle.py numbering exactly. Accepts a "banned" set and a "preferred" set (verified words get a bonus).
 - F2 must show evidence that this succeeds on pools of the REAL size and shape (about 30, 45 and 60 words with real-word length distributions), with and without topic quotas. If it fails, say so and propose fixes (more restarts, more short words, loosen quotas). Never loosen the checker rules.
 

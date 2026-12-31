@@ -1,0 +1,593 @@
+from __future__ import annotations
+
+import json
+import re
+import time
+import unicodedata
+from collections import Counter
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Sequence
+
+from crossword import grid, llm, news
+
+STOPWORDS = {
+    "THE", "AND", "FOR", "THAT", "THIS", "WITH", "FROM", "HAVE", "HAS", "HAD",
+    "WAS", "WERE", "ARE", "BUT", "NOT", "YOU", "YOUR", "ALL", "CAN", "HER",
+    "HIS", "OUR", "OUT", "ONE", "TWO", "THREE", "WHO", "WHAT", "WHEN", "WHERE",
+    "WHICH", "WHILE", "WILL", "WOULD", "COULD", "SHOULD", "ABOUT", "AFTER",
+    "BEFORE", "INTO", "OVER", "UNDER", "THEN", "THAN", "THEM", "THEY", "THEIR",
+    "THERE", "HERE", "SOME", "MORE", "MOST", "SUCH", "ONLY", "ALSO", "BEEN",
+    "BEING", "SAID", "SAYS", "JUST", "LIKE", "MADE", "MAKE", "MANY", "MUCH",
+    "VERY", "WELL", "EVEN", "STILL", "NEW", "NOW", "DAY", "YEAR", "TIME",
+    "NEWS", "REPORT", "UPDATE", "TODAY", "YESTERDAY", "TOMORROW", "HOW", "ITS",
+}
+
+STALE_WORDS = ("current", "latest", "new", "now", "today", "yesterday", "tomorrow")
+_DATE_HINT_RE = re.compile(
+    r"\b(?:20\d{2}|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|"
+    r"january|february|march|april|june|july|august|september|october|november|december|"
+    r"\d{1,2}/\d{1,2})\b",
+    flags=re.IGNORECASE,
+)
+
+
+@dataclass(frozen=True)
+class WordCandidate:
+    answer: str
+    topic: str
+    article_id: str
+    source_title: str
+    source_url: str
+    published_date: str
+    tier: str  # "H" (headline) or "B" (body only)
+    article_len: int
+    freq_in_day: int
+    passage: str
+
+    def to_grid_candidate(self) -> grid.Candidate:
+        return grid.Candidate(answer=self.answer, topic=self.topic, meta={"candidate": self})
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "WordCandidate":
+        return cls(**data)
+
+
+@dataclass(frozen=True)
+class JudgeResult:
+    answer: str
+    supported: bool
+    unique: bool
+    reason: str
+
+    @property
+    def passed(self) -> bool:
+        return self.supported and self.unique
+
+
+@dataclass(frozen=True)
+class VerifiedLayoutResult:
+    layout: grid.Layout
+    clues: dict[str, str]
+    styles: dict[str, str]
+    judge_results: dict[str, JudgeResult]
+    loops_used: int
+    banned: list[str]
+    rejected_events: list[dict[str, str]] = field(default_factory=list)
+
+
+def _strip_accents(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text)
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def normalize_answer(raw: str) -> str:
+    return re.sub(r"[^A-Za-z]", "", _strip_accents(raw)).upper()
+
+
+def _whole_word_pattern(answer: str) -> re.Pattern[str]:
+    return re.compile(rf"\b{re.escape(answer)}\b", flags=re.IGNORECASE)
+
+
+def extract_passage(text: str, answer: str, window_words: int = 180) -> str:
+    """Return a clean passage centered on the first whole-word mention of answer."""
+    words = text.split()
+    if len(words) <= window_words:
+        return " ".join(words)
+    pat = _whole_word_pattern(answer)
+    match = pat.search(_strip_accents(text))
+    if match:
+        char_pos = match.start()
+        stripped = _strip_accents(text)
+        prefix_words = len(stripped[:char_pos].split())
+        target_idx = min(max(0, prefix_words), len(words) - 1)
+    else:
+        target_idx = 0
+    half = window_words // 2
+    start = max(0, target_idx - half)
+    end = min(len(words), start + window_words)
+    start = max(0, end - window_words)
+    return " ".join(words[start:end])
+
+
+def verify_proposals(
+    raw_proposals: Sequence[dict[str, Any]],
+    articles: Sequence[news.Article],
+    news_date: str,
+    passage_words: int = 180,
+) -> tuple[list[WordCandidate], dict[str, int]]:
+    """Verify LLM answer proposals with deterministic code and count rejections."""
+    art_by_id = {a.article_id: a for a in articles}
+    all_headlines = [a.title for a in articles if a.published_date == news_date]
+    all_texts = [f"{a.title}\n{a.text}" for a in articles if a.published_date == news_date]
+
+    rejections: Counter[str] = Counter()
+    seen: set[str] = set()
+    kept: list[WordCandidate] = []
+
+    for item in raw_proposals:
+        if not isinstance(item, dict):
+            rejections["bad_schema"] += 1
+            continue
+        raw_ans = str(item.get("answer") or "")
+        aid = str(item.get("article_id") or "")
+        ans = normalize_answer(raw_ans)
+        if not re.fullmatch(r"[A-Z]{3,9}", ans):
+            rejections["bad_format"] += 1
+            continue
+        if ans in STOPWORDS:
+            rejections["stopword"] += 1
+            continue
+        if ans in seen:
+            rejections["duplicate"] += 1
+            continue
+        art = art_by_id.get(aid)
+        if art is None:
+            rejections["unknown_article"] += 1
+            continue
+        if art.published_date != news_date:
+            rejections["wrong_date"] += 1
+            continue
+        if not art.url.startswith("http"):
+            rejections["bad_url"] += 1
+            continue
+        pat = _whole_word_pattern(ans)
+        if not pat.search(_strip_accents(art.text)) and not pat.search(_strip_accents(art.title)):
+            rejections["not_in_article"] += 1
+            continue
+
+        in_headline = any(pat.search(_strip_accents(h)) for h in all_headlines)
+        freq = sum(1 for t in all_texts if pat.search(_strip_accents(t)))
+        passage = extract_passage(f"{art.title}. {art.text}", ans, window_words=passage_words)
+        kept.append(
+            WordCandidate(
+                answer=ans,
+                topic=art.topic,
+                article_id=art.article_id,
+                source_title=art.title,
+                source_url=art.url,
+                published_date=art.published_date,
+                tier="H" if in_headline else "B",
+                article_len=art.word_count,
+                freq_in_day=freq,
+                passage=passage,
+            )
+        )
+        seen.add(ans)
+
+    return kept, dict(sorted(rejections.items()))
+
+
+def check_clue(answer: str, clue: str, min_len: int = 20, max_len: int = 110) -> list[str]:
+    """Deterministic clue checks reusing starter/check_puzzle.py substring rule."""
+    errs: list[str] = []
+    text = clue.strip()
+    if len(text) < min_len or len(text) > max_len:
+        errs.append(f"clue length {len(text)} outside [{min_len}, {max_len}]")
+    # Exact rule from starter/check_puzzle.py
+    if answer.lower() in re.sub(r"[^a-z]", "", text.lower()):
+        errs.append("clue contains the answer")
+    low = text.lower()
+    if not _DATE_HINT_RE.search(text):
+        for sw in STALE_WORDS:
+            if re.search(rf"\b{sw}\b", low):
+                errs.append(f"stale-sensitive word without date: {sw}")
+                break
+    return errs
+
+
+def _validate_proposal_list(data: Any) -> list[dict[str, str]]:
+    if isinstance(data, dict) and isinstance(data.get("candidates"), list):
+        items = data["candidates"]
+    elif isinstance(data, list):
+        items = data
+    else:
+        raise ValueError("expected JSON list or {candidates: [...]}")
+    out: list[dict[str, str]] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        ans = str(item.get("answer") or "").strip()
+        aid = str(item.get("article_id") or "").strip()
+        if ans and aid:
+            out.append({"answer": ans, "article_id": aid})
+    if not out:
+        raise ValueError("proposal list is empty")
+    return out
+
+
+def _validate_clues_response(data: Any, expected_answers: Sequence[str]) -> dict[str, str]:
+    if isinstance(data, dict) and isinstance(data.get("clues"), list):
+        items = data["clues"]
+    elif isinstance(data, list):
+        items = data
+    else:
+        raise ValueError("expected JSON list or {clues: [...]}")
+    found: dict[str, str] = {}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        ans = normalize_answer(str(item.get("answer") or ""))
+        clue = str(item.get("clue") or "").strip()
+        if ans and clue:
+            found[ans] = clue
+    missing = [a for a in expected_answers if a not in found]
+    if missing:
+        raise ValueError(f"missing clues for: {', '.join(missing)}")
+    return {a: found[a] for a in expected_answers}
+
+
+def validate_judge_response(data: Any, expected_answers: Sequence[str]) -> dict[str, JudgeResult]:
+    if isinstance(data, dict) and isinstance(data.get("results"), list):
+        items = data["results"]
+    elif isinstance(data, list):
+        items = data
+    else:
+        raise ValueError("expected JSON list or {results: [...]}")
+    found: dict[str, JudgeResult] = {}
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        ans = normalize_answer(str(item.get("answer") or ""))
+        if not isinstance(item.get("supported"), bool) or not isinstance(item.get("unique"), bool):
+            raise ValueError(f"judge result for {ans} must have boolean supported and unique")
+        reason = str(item.get("reason") or "").strip()
+        if ans:
+            found[ans] = JudgeResult(
+                answer=ans,
+                supported=item["supported"],
+                unique=item["unique"],
+                reason=reason,
+            )
+    missing = [a for a in expected_answers if a not in found]
+    if missing:
+        raise ValueError(f"missing judge results for: {', '.join(missing)}")
+    return {a: found[a] for a in expected_answers}
+
+
+def _model_extra_params(model: str) -> dict[str, Any] | None:
+    if model.startswith("openai/gpt-oss-"):
+        return {"reasoning_effort": "low"}
+    return None
+
+
+def _pace_after_live_call(res: llm.ChatResult, tpm_limit: int = 8000, min_sleep_s: float = 0.0) -> None:
+    if res.cached:
+        return
+    # Spread calls smoothly so we stay below 8,000 TPM without unnecessary 429s.
+    wait_s = max(min_sleep_s, (res.total_tokens / max(tpm_limit, 1)) * 60.0 + 1.0)
+    time.sleep(wait_s)
+
+
+def estimate_f3_day_cost(num_articles: int, batch_size: int = 10) -> dict[str, dict[str, int]]:
+    batches = (num_articles + batch_size - 1) // batch_size
+    proposal_tokens = batches * 2400
+    clue_tokens = 2 * 2500
+    judge_tokens = 3300
+    return {
+        "creator_cheap": {"calls": batches, "tokens": proposal_tokens},
+        "creator": {"calls": 3, "tokens": clue_tokens + judge_tokens},
+        "creator_reserve": {"calls": 2, "tokens": 5000},
+    }
+
+
+def propose_candidates(
+    articles: Sequence[news.Article],
+    news_date: str,
+    client: llm.GroqClient,
+    model: str,
+    batch_size: int = 10,
+    lead_words: int = 120,
+    max_articles: int = 60,
+    pace: bool = True,
+) -> tuple[list[WordCandidate], dict[str, int], dict[str, int]]:
+    """Propose candidate crossword answers (answers only, no clues) and verify in code."""
+    # Balance topics when capping at max_articles.
+    by_topic: dict[str, list[news.Article]] = {}
+    for a in articles:
+        if a.published_date == news_date:
+            by_topic.setdefault(a.topic, []).append(a)
+    selected: list[news.Article] = []
+    max_len = max((len(v) for v in by_topic.values()), default=0)
+    for i in range(max_len):
+        for t in ("sports", "entertainment", "current_affairs", "other"):
+            bucket = by_topic.get(t, [])
+            if i < len(bucket) and len(selected) < max_articles:
+                selected.append(bucket[i])
+
+    raw_all: list[dict[str, str]] = []
+    before_calls = client.stats.live_calls
+    before_toks = client.stats.total_tokens
+
+    for start in range(0, len(selected), batch_size):
+        chunk = selected[start : start + batch_size]
+        lines = []
+        for a in chunk:
+            lead = " ".join(a.text.split()[:lead_words])
+            lines.append(f"- article_id: {a.article_id}\n  title: {a.title}\n  lead: {lead}")
+        prompt = (
+            "From each news item below, propose 2 distinct single-word crossword answers.\n"
+            "Rules:\n"
+            "- EXACTLY one English word or surname/proper noun, 3 to 9 letters, A-Z only (no spaces/hyphens/digits).\n"
+            "- The word MUST appear verbatim as a whole word in the title or lead.\n"
+            "- Prefer concrete nouns, names, places, teams, or strong verbs; avoid generic fillers.\n"
+            'Return ONLY valid JSON: {"candidates": [{"answer": "WORD", "article_id": "..."}]}\n\n'
+            "Articles:\n" + "\n".join(lines)
+        )
+        parsed, res = client.chat_json(
+            model=model,
+            messages=[{"role": "user", "content": prompt}],
+            validator=_validate_proposal_list,
+            temperature=0.0,
+            max_tokens=1800,
+            extra_params=_model_extra_params(model),
+        )
+        raw_all.extend(parsed)
+        if pace:
+            _pace_after_live_call(res)
+
+    pool, rejections = verify_proposals(raw_all, selected, news_date=news_date)
+    usage = {
+        "live_calls": client.stats.live_calls - before_calls,
+        "total_tokens": client.stats.total_tokens - before_toks,
+        "raw_proposals": len(raw_all),
+        "articles_used": len(selected),
+    }
+    return pool, rejections, usage
+
+
+def generate_clues(
+    requests_list: Sequence[tuple[WordCandidate, str]],
+    client: llm.GroqClient,
+    model: str,
+    batch_size: int = 6,
+    pace: bool = True,
+) -> dict[str, str]:
+    """Generate clues only for requested words in their assigned style (direct|indirect)."""
+    out: dict[str, str] = {}
+    for start in range(0, len(requests_list), batch_size):
+        chunk = requests_list[start : start + batch_size]
+        expected = [c.answer for c, _ in chunk]
+        items_text = "\n".join(
+            f"- answer: {c.answer} | len: {len(c.answer)} | style: {style} | "
+            f"headline: {c.source_title}\n  passage: {c.passage}"
+            for c, style in chunk
+        )
+        prompt = (
+            "Write ONE concise crossword clue per answer below using ONLY the given headline/passage.\n"
+            "Styles:\n"
+            "- direct: close to headline/lead wording, clear factual reference.\n"
+            "- indirect: describe it obliquely using one concrete fact from the passage.\n"
+            "Hard rules:\n"
+            "- 20 to 110 characters per clue.\n"
+            "- Do NOT include the answer letters consecutively anywhere in the clue (even inside another word!).\n"
+            "- Avoid undated stale words: current, latest, new, now, today, yesterday, tomorrow.\n"
+            "- Do not reveal the answer in quotes.\n"
+            'Return ONLY valid JSON: {"clues": [{"answer": "WORD", "clue": "..."}]}\n\n'
+            + items_text
+        )
+        parsed, res = client.chat_json(
+            model=model,
+            messages=[{"role": "user", "content": prompt}],
+            validator=lambda d, exp=expected: _validate_clues_response(d, exp),
+            temperature=0.0,
+            max_tokens=1600,
+            extra_params=_model_extra_params(model),
+        )
+        out.update(parsed)
+        if pace:
+            _pace_after_live_call(res)
+    return out
+
+
+def judge_clues(
+    items: Sequence[tuple[WordCandidate, str]],
+    client: llm.GroqClient,
+    model: str,
+    pace: bool = True,
+) -> dict[str, JudgeResult]:
+    """Batch-judge clues using only the passage around each answer."""
+    if not items:
+        return {}
+    expected = [c.answer for c, _ in items]
+    body = "\n\n".join(
+        f"[{i + 1}] answer: {c.answer}\nclue: {clue}\npassage: {c.passage}"
+        for i, (c, clue) in enumerate(items)
+    )
+    prompt = (
+        "You are a strict crossword grounding judge. For each item, decide ONLY from its passage:\n"
+        "- supported: true iff every factual claim in the clue is backed by the passage and matches the answer.\n"
+        "- unique: true iff the clue reasonably points to the given answer and not a different obvious word from the passage.\n"
+        "- reason: one short sentence.\n"
+        'Return ONLY valid JSON: {"results": [{"answer": "WORD", "supported": true, "unique": true, "reason": "..."}]}\n\n'
+        + body
+    )
+    parsed, res = client.chat_json(
+        model=model,
+        messages=[{"role": "user", "content": prompt}],
+        validator=lambda d, exp=expected: validate_judge_response(d, exp),
+        temperature=0.0,
+        max_tokens=1800,
+        extra_params=_model_extra_params(model),
+    )
+    if pace:
+        _pace_after_live_call(res)
+    return parsed
+
+
+def build_verified_puzzle_layout(
+    pool: Sequence[WordCandidate],
+    choose_layout_fn: Callable[[list[grid.Layout]], tuple[grid.Layout, dict[str, str]]],
+    clue_fn: Callable[[list[tuple[WordCandidate, str]]], dict[str, str]],
+    judge_fn: Callable[[list[tuple[WordCandidate, str]]], dict[str, JudgeResult]],
+    seed: int = 42,
+    k: int = 15,
+    topic_quotas: dict[str, int] | None = None,
+    max_loops: int = 3,
+    extra_loops: int = 3,
+    initial_banned: set[str] | None = None,
+) -> VerifiedLayoutResult:
+    """Ban-and-rebuild loop that NEVER ships a judge-rejected or unjudged word."""
+    by_answer = {c.answer: c for c in pool}
+    banned: set[str] = {w.upper() for w in (initial_banned or set())}
+    verified_clues: dict[str, tuple[str, str]] = {}  # answer -> (style, clue)
+    judge_cache: dict[str, JudgeResult] = {}
+    rejected_events: list[dict[str, str]] = []
+
+    def try_only_verified_layout(loop_idx: int) -> VerifiedLayoutResult | None:
+        if len(verified_clues) < 8:
+            return None
+        ver_pool = [
+            by_answer[a].to_grid_candidate()
+            for a in verified_clues
+            if a in by_answer and a not in banned
+        ]
+        if len(ver_pool) < 8:
+            return None
+        lays = grid.build_layouts(
+            ver_pool,
+            k=k,
+            seed=seed + loop_idx * 97,
+            topic_quotas=topic_quotas,
+            time_limit_s=3.0,
+        )
+        if not lays:
+            lays = grid.build_layouts(
+                ver_pool,
+                k=k,
+                seed=seed + loop_idx * 97,
+                topic_quotas=None,
+                time_limit_s=3.0,
+            )
+        if not lays:
+            return None
+        lay, _ = choose_layout_fn(lays)
+        answers = [w.answer for w in lay.words]
+        return VerifiedLayoutResult(
+            layout=lay,
+            clues={a: verified_clues[a][1] for a in answers},
+            styles={a: verified_clues[a][0] for a in answers},
+            judge_results={a: judge_cache[a] for a in answers},
+            loops_used=loop_idx,
+            banned=sorted(banned),
+            rejected_events=rejected_events,
+        )
+
+    total_limit = max_loops + extra_loops
+    for loop_idx in range(1, total_limit + 1):
+        # After the initial max_loops, first try building purely from passed words.
+        if loop_idx == max_loops + 1:
+            fallback = try_only_verified_layout(loop_idx - 1)
+            if fallback is not None:
+                return fallback
+
+        grid_pool = [c.to_grid_candidate() for c in pool if c.answer not in banned]
+        lays = grid.build_layouts(
+            grid_pool,
+            k=k,
+            seed=seed + loop_idx * 31,
+            banned=banned,
+            preferred=set(verified_clues.keys()),
+            topic_quotas=topic_quotas,
+            time_limit_s=3.0,
+        )
+        if not lays and topic_quotas:
+            lays = grid.build_layouts(
+                grid_pool,
+                k=k,
+                seed=seed + loop_idx * 31,
+                banned=banned,
+                preferred=set(verified_clues.keys()),
+                topic_quotas=None,
+                time_limit_s=3.0,
+            )
+        if not lays:
+            fallback = try_only_verified_layout(loop_idx)
+            if fallback is not None:
+                return fallback
+            raise RuntimeError(f"no valid layout available after {loop_idx} loops (banned={len(banned)})")
+
+        chosen, styles = choose_layout_fn(lays)
+        need_clue: list[tuple[WordCandidate, str]] = []
+        for w in chosen.words:
+            st = styles.get(w.answer, "direct")
+            prev = verified_clues.get(w.answer)
+            if prev is None or prev[0] != st:
+                need_clue.append((by_answer[w.answer], st))
+
+        new_clues = clue_fn(need_clue) if need_clue else {}
+        det_failed = False
+        to_judge: list[tuple[WordCandidate, str]] = []
+        for cand, st in need_clue:
+            clue = new_clues.get(cand.answer, "")
+            errs = check_clue(cand.answer, clue)
+            if errs:
+                banned.add(cand.answer)
+                verified_clues.pop(cand.answer, None)
+                rejected_events.append(
+                    {"loop": str(loop_idx), "answer": cand.answer, "stage": "clue_check", "reason": "; ".join(errs)}
+                )
+                det_failed = True
+            else:
+                to_judge.append((cand, clue))
+
+        judge_failed = False
+        if to_judge:
+            jres = judge_fn(to_judge)
+            for cand, clue in to_judge:
+                jr = jres[cand.answer]
+                judge_cache[cand.answer] = jr
+                if jr.passed:
+                    st = styles.get(cand.answer, "direct")
+                    verified_clues[cand.answer] = (st, clue)
+                else:
+                    banned.add(cand.answer)
+                    verified_clues.pop(cand.answer, None)
+                    rejected_events.append(
+                        {"loop": str(loop_idx), "answer": cand.answer, "stage": "judge", "reason": jr.reason}
+                    )
+                    judge_failed = True
+
+        if not det_failed and not judge_failed:
+            answers = [w.answer for w in chosen.words]
+            if all(a in verified_clues and a in judge_cache and judge_cache[a].passed for a in answers):
+                return VerifiedLayoutResult(
+                    layout=chosen,
+                    clues={a: verified_clues[a][1] for a in answers},
+                    styles={a: verified_clues[a][0] for a in answers},
+                    judge_results={a: judge_cache[a] for a in answers},
+                    loops_used=loop_idx,
+                    banned=sorted(banned),
+                    rejected_events=rejected_events,
+                )
+
+    fallback = try_only_verified_layout(total_limit)
+    if fallback is not None:
+        return fallback
+    raise RuntimeError(
+        f"failed to produce an all-judge-verified layout after {total_limit} loops "
+        f"(verified={len(verified_clues)}, banned={len(banned)})"
+    )

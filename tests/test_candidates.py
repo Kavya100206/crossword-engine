@@ -1,0 +1,234 @@
+from __future__ import annotations
+
+import pytest
+
+from crossword import candidates, grid, news
+
+
+def _art(
+    aid: str,
+    title: str,
+    text: str,
+    topic: str = "sports",
+    published_date: str = "2026-12-27",
+    url: str = "https://example.com/a",
+) -> news.Article:
+    return news.Article(
+        article_id=aid,
+        title=title,
+        url=url,
+        source="ex",
+        published_at_utc=f"{published_date}T10:00:00Z",
+        published_date=published_date,
+        topic=topic,
+        text=text,
+        word_count=len(text.split()),
+        provider="rss:ex",
+    )
+
+
+def test_normalize_answer_strips_accents_and_case() -> None:
+    assert candidates.normalize_answer("café") == "CAFE"
+    assert candidates.normalize_answer("  wicket  ") == "WICKET"
+    assert candidates.normalize_answer("re-run") == "RERUN"
+
+
+def test_verify_candidates_counts_all_rejection_reasons() -> None:
+    a1 = _art(
+        "a1",
+        "Thriller wicket seals final win",
+        "The dramatic final wicket fell on the last ball. Café fans celebrated across the stadium. "
+        "Note that smart is only a partial match here. The team wins today.",
+        topic="sports",
+    )
+    a2 = _art(
+        "a2",
+        "Old article",
+        "This mentions a wicket and a trophy on another day.",
+        topic="sports",
+        published_date="2026-12-26",
+        url="https://example.com/a2",
+    )
+    a3 = _art(
+        "a3",
+        "Bad url article",
+        "This mentions a bowler in the test match.",
+        topic="sports",
+        url="ftp://bad.example/a3",
+    )
+    raw = [
+        {"answer": "wicket", "article_id": "a1"},      # keep (tier H)
+        {"answer": "WICKET", "article_id": "a1"},      # duplicate
+        {"answer": "café", "article_id": "a1"},        # keep (accent stripped, tier B)
+        {"answer": "at", "article_id": "a1"},          # too short / bad format
+        {"answer": "SUPERLONGWORD", "article_id": "a1"},  # too long
+        {"answer": "ART", "article_id": "a1"},         # substring of smart only, not whole word
+        {"answer": "THE", "article_id": "a1"},         # stopword
+        {"answer": "missing", "article_id": "a1"},     # not in text
+        {"answer": "trophy", "article_id": "a2"},      # wrong date
+        {"answer": "bowler", "article_id": "a3"},      # bad url
+        {"answer": "ghost", "article_id": "unknown"},  # unknown article
+    ]
+    pool, rejections = candidates.verify_proposals(raw, [a1, a2, a3], news_date="2026-12-27")
+    answers = {c.answer: c for c in pool}
+    assert set(answers) == {"WICKET", "CAFE"}
+    assert answers["WICKET"].tier == "H"
+    assert answers["CAFE"].tier == "B"
+    assert rejections["duplicate"] == 1
+    assert rejections["bad_format"] == 2
+    assert rejections["not_in_article"] == 2  # ART (substring only) and missing
+    assert rejections["stopword"] == 1
+    assert rejections["wrong_date"] == 1
+    assert rejections["bad_url"] == 1
+    assert rejections["unknown_article"] == 1
+
+
+def test_tier_h_checks_all_headlines_that_day() -> None:
+    a1 = _art("a1", "Match summary from Mumbai", "The stadium packed tightly for the derby.", url="https://ex.com/1")
+    a2 = _art("a2", "City derby draws record crowd", "Unrelated text here.", url="https://ex.com/2")
+    pool, _ = candidates.verify_proposals([{"answer": "DERBY", "article_id": "a1"}], [a1, a2], "2026-12-27")
+    assert len(pool) == 1
+    assert pool[0].tier == "H"
+    assert pool[0].freq_in_day == 2
+
+
+def test_extract_passage_centers_on_answer_and_caps_words() -> None:
+    before = " ".join(f"pre{i}" for i in range(150))
+    after = " ".join(f"post{i}" for i in range(150))
+    text = f"{before}. The bowler claimed a crucial wicket late on. {after}."
+    passage = candidates.extract_passage(text, "WICKET", window_words=60)
+    assert "wicket" in passage.lower()
+    assert len(passage.split()) <= 70
+
+
+def test_clue_checks_reject_hidden_substring_length_and_stale() -> None:
+    # Hidden substring inside "Start" must be rejected (exact checker rule!).
+    errs = candidates.check_clue("ART", "Start of the winter cricket season")
+    assert any("contains the answer" in e for e in errs)
+
+    # Too short / too long
+    assert any("length" in e for e in candidates.check_clue("WICKET", "Final ball"))
+    assert any("length" in e for e in candidates.check_clue("WICKET", "x " * 70))
+
+    # Stale wording rejected unless dated
+    stale = candidates.check_clue("WICKET", "Latest dismissal that sealed a thrilling victory")
+    assert any("stale" in e for e in stale)
+    dated = candidates.check_clue("WICKET", "Latest dismissal on Dec 27 that sealed a win")
+    assert dated == []
+
+    # Clean clue passes
+    assert candidates.check_clue("WICKET", "It fell on the last ball to seal a one-run win") == []
+
+
+def test_judge_validator_requires_schema() -> None:
+    valid = [
+        {"answer": "WICKET", "supported": True, "unique": True, "reason": "Clear match"},
+        {"answer": "ALBUM", "supported": False, "unique": True, "reason": "Wrong count"},
+    ]
+    parsed = candidates.validate_judge_response(valid, expected_answers=["WICKET", "ALBUM"])
+    assert len(parsed) == 2
+    assert parsed["ALBUM"].passed is False
+
+    with pytest.raises(ValueError, match="missing"):
+        candidates.validate_judge_response([valid[0]], expected_answers=["WICKET", "ALBUM"])
+
+
+def test_rebuild_loop_never_ships_rejected_word() -> None:
+    # Build a small pool where BADWORD is always rejected by judge.
+    words = [
+        ("WICKET", "sports"),
+        ("MEDAL", "sports"),
+        ("STRIKER", "sports"),
+        ("CAPTAIN", "sports"),
+        ("ALBUM", "entertainment"),
+        ("ACTOR", "entertainment"),
+        ("SINGER", "entertainment"),
+        ("CINEMA", "entertainment"),
+        ("BUDGET", "current_affairs"),
+        ("MERGER", "current_affairs"),
+        ("TARIFF", "current_affairs"),
+        ("BADWORD", "sports"),
+    ]
+    pool = [
+        candidates.WordCandidate(
+            answer=w,
+            topic=t,
+            article_id="a1",
+            source_title="Sample title",
+            source_url="https://example.com/1",
+            published_date="2026-12-27",
+            tier="H",
+            article_len=300,
+            freq_in_day=1,
+            passage=f"Concrete passage mentioning {w.lower()} clearly.",
+        )
+        for w, t in words
+    ]
+
+    def fake_clue_fn(reqs: list[tuple[candidates.WordCandidate, str]]) -> dict[str, str]:
+        return {c.answer: f"Factual news description for the {style} entry" for c, style in reqs}
+
+    def fake_judge_fn(items: list[tuple[candidates.WordCandidate, str]]) -> dict[str, candidates.JudgeResult]:
+        return {
+            c.answer: candidates.JudgeResult(
+                answer=c.answer,
+                supported=(c.answer != "BADWORD"),
+                unique=(c.answer != "BADWORD"),
+                reason="bad" if c.answer == "BADWORD" else "ok",
+            )
+            for c, _ in items
+        }
+
+    result = candidates.build_verified_puzzle_layout(
+        pool=pool,
+        choose_layout_fn=lambda lays: (lays[0], {w.answer: "direct" for w in lays[0].words}),
+        clue_fn=fake_clue_fn,
+        judge_fn=fake_judge_fn,
+        seed=42,
+        max_loops=3,
+    )
+    assert all(w.answer != "BADWORD" for w in result.layout.words)
+    assert all(result.judge_results[w.answer].passed for w in result.layout.words)
+    assert grid.validate_layout_with_checker(result.layout, news_date="2026-12-27") == []
+
+
+def test_rebuild_loop_raises_when_no_all_verified_layout_exists() -> None:
+    words = [
+        ("WICKET", "sports"),
+        ("MEDAL", "sports"),
+        ("STRIKER", "sports"),
+        ("ALBUM", "entertainment"),
+        ("ACTOR", "entertainment"),
+        ("SINGER", "entertainment"),
+        ("BUDGET", "current_affairs"),
+        ("MERGER", "current_affairs"),
+    ]
+    pool = [
+        candidates.WordCandidate(
+            answer=w,
+            topic=t,
+            article_id="a1",
+            source_title="Sample title",
+            source_url="https://example.com/1",
+            published_date="2026-12-27",
+            tier="H",
+            article_len=300,
+            freq_in_day=1,
+            passage=f"Passage with {w.lower()}.",
+        )
+        for w, t in words
+    ]
+
+    with pytest.raises(RuntimeError, match="no valid layout|judge"):
+        candidates.build_verified_puzzle_layout(
+            pool=pool,
+            choose_layout_fn=lambda lays: (lays[0], {w.answer: "direct" for w in lays[0].words}),
+            clue_fn=lambda reqs: {c.answer: "Concrete news clue with safe wording" for c, _ in reqs},
+            judge_fn=lambda items: {
+                c.answer: candidates.JudgeResult(c.answer, supported=False, unique=False, reason="rejected")
+                for c, _ in items
+            },
+            seed=42,
+            max_loops=3,
+            extra_loops=3,
+        )
