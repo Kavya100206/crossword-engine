@@ -131,7 +131,7 @@ def _make_day_articles(news_date: str, total: int, after_18: int) -> list[news.A
         out.append(
             news.Article(
                 article_id=str(i),
-                title=f"Unique story number {i} on topic {i % 3}",
+                title=f"Headline alpha{i} beta{i} gamma{i} delta{i}",
                 url=f"https://example.com/{i}",
                 source="ex",
                 published_at_utc=ts,
@@ -204,3 +204,97 @@ def test_robots_cache_blocks_disallowed_path(tmp_path: Path) -> None:
 
     assert robots.can_fetch("https://blocked.example/private/story") is False
     assert robots.can_fetch("https://blocked.example/public/story") is True
+
+
+def test_snapshot_saves_counts_only_and_does_not_mark_seen(tmp_path: Path) -> None:
+    day = "2026-12-30"
+    seen_path = tmp_path / "seen_days.json"
+    snaps = tmp_path / "snapshots"
+    ready = datetime(2026, 12, 31, 0, 35, 0, tzinfo=IST)
+    arts = _make_day_articles(day, total=42, after_18=6)
+
+    # Incomplete time refused without calling fetch_fn
+    called = False
+
+    def fail_if_called(d: str) -> list[news.Article]:
+        nonlocal called
+        called = True
+        return arts
+
+    with pytest.raises(ValueError, match="not ended"):
+        news.snapshot_day(
+            day,
+            snapshots_dir=snaps,
+            seen_days_path=seen_path,
+            now_ist=datetime(2026, 12, 31, 0, 10, 0, tzinfo=IST),
+            fetch_fn=fail_if_called,
+        )
+    assert called is False
+
+    # Valid complete unseen day saves snapshot and does NOT mark seen
+    summary = news.snapshot_day(
+        day,
+        snapshots_dir=snaps,
+        seen_days_path=seen_path,
+        min_words=250,
+        now_ist=ready,
+        fetch_fn=lambda d: arts,
+    )
+    assert summary["total"] == 42
+    assert summary["complete"] is True
+    assert (snaps / f"{day}.json").exists()
+    assert news.is_day_seen(day, path=seen_path) is False
+
+    # run-final loader reads snapshot when unseen & complete
+    loaded = news.load_day_for_final(day, snapshots_dir=snaps, seen_days_path=seen_path, min_words=250, now_ist=ready)
+    assert len(loaded) == 42
+
+    # run-final loader refuses if day is marked seen
+    news.mark_day_seen(day, reason="used", path=seen_path)
+    with pytest.raises(ValueError, match="already in seen_days"):
+        news.load_day_for_final(day, snapshots_dir=snaps, seen_days_path=seen_path, min_words=250, now_ist=ready)
+    with pytest.raises(ValueError, match="already in seen_days"):
+        news.snapshot_day(day, snapshots_dir=snaps, seen_days_path=seen_path, now_ist=ready, fetch_fn=fail_if_called)
+
+
+def test_snapshot_refuses_thin_day_without_writing_file(tmp_path: Path) -> None:
+    day = "2026-12-30"
+    snaps = tmp_path / "snapshots"
+    ready = datetime(2026, 12, 31, 1, 0, 0, tzinfo=IST)
+    thin = _make_day_articles(day, total=10, after_18=5)
+    with pytest.raises(ValueError, match="40"):
+        news.snapshot_day(
+            day,
+            snapshots_dir=snaps,
+            seen_days_path=tmp_path / "seen_days.json",
+            now_ist=ready,
+            fetch_fn=lambda d: thin,
+        )
+    assert not (snaps / f"{day}.json").exists()
+
+
+def test_cli_snapshot_prints_counts_only(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from crossword import cli
+
+    def fake_snapshot(day: str, min_words: int = 250, max_per_topic: int = 35) -> dict:
+        return {
+            "news_date": day,
+            "min_words": min_words,
+            "total": 45,
+            "sports": 14,
+            "entertainment": 16,
+            "current_affairs": 15,
+            "other": 0,
+            "after_18_ist": 12,
+            "providers": {"rss:guardian": 20, "rss:indianexpress": 25},
+        }
+
+    monkeypatch.setattr(news, "snapshot_day", fake_snapshot)
+    code = cli.main(["snapshot", "2026-12-31"])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "total=45" in out
+    assert "not marked seen" in out
+    assert "http" not in out

@@ -99,6 +99,26 @@ def _cmd_fetch(
     return 0
 
 
+def _cmd_snapshot(cfg: config.AppConfig, day: str, max_per_topic: int) -> int:
+    try:
+        s = news.snapshot_day(
+            day,
+            min_words=cfg.min_article_words,
+            max_per_topic=max_per_topic,
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        print(f"ERROR {exc}")
+        return 1
+    prov = ",".join(f"{k}:{v}" for k, v in s["providers"].items()) or "none"
+    print(
+        f"SNAPSHOT {day} saved (not marked seen): "
+        f"total={s['total']} sports={s['sports']} entertainment={s['entertainment']} "
+        f"current_affairs={s['current_affairs']} other={s['other']} "
+        f"after_18_ist={s['after_18_ist']} min_words={s['min_words']} providers={prov}"
+    )
+    return 0
+
+
 def _cmd_gated(operation: str, cfg: config.AppConfig, yes: bool, not_ready_msg: str) -> int:
     ok, msg = budget.check_yes_gate(operation, num_days=len(cfg.dates.dev_days), yes=yes)
     print(msg)
@@ -127,6 +147,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_fetch.add_argument("--max-per-topic", type=int, default=35)
     p_fetch.add_argument("--refresh", action="store_true")
 
+    p_snap = sub.add_parser("snapshot", help="Snapshot one complete unseen IST day (no LLM, counts only)")
+    p_snap.add_argument("day", help="IST date YYYY-MM-DD")
+    p_snap.add_argument("--max-per-topic", type=int, default=35)
+
     p_dev = sub.add_parser("run-dev", help="Run 5 dev rounds (requires --yes)")
     p_dev.add_argument("--yes", action="store_true")
 
@@ -149,6 +173,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_ping(cfg, role=args.role, model_override=args.model)
     if args.command == "fetch":
         return _cmd_fetch(cfg, days=args.days, max_per_topic=args.max_per_topic, refresh=args.refresh)
+    if args.command == "snapshot":
+        return _cmd_snapshot(cfg, day=args.day, max_per_topic=args.max_per_topic)
     if args.command == "run-dev":
         return _cmd_gated("run-dev", cfg, yes=args.yes, not_ready_msg="run-dev is implemented in F7.")
     if args.command == "baseline":

@@ -22,7 +22,9 @@ USER_AGENT = "dubdub-crossword-engine/0.1 (news research; respects robots.txt)"
 TOPICS = ("sports", "entertainment", "current_affairs", "other")
 DEFAULT_CACHE_DIR = Path("data/news_cache")
 DEFAULT_ARTICLES_DIR = Path("data/articles")
+DEFAULT_SNAPSHOTS_DIR = Path("data/snapshots")
 DEFAULT_SEEN_DAYS_PATH = Path("data/seen_days.json")
+DEFAULT_MIN_WORDS = 250
 
 # Verified direct publisher RSS feeds (built-in section topics -> 0 LLM tokens).
 FEEDS: tuple[tuple[str, str, str, str], ...] = (
@@ -146,7 +148,7 @@ def dedup_articles(articles: list[Article], similarity_threshold: float = 0.75) 
 def filter_usable(
     articles: list[Article],
     news_date: str,
-    min_words: int = 400,
+    min_words: int = DEFAULT_MIN_WORDS,
 ) -> list[Article]:
     valid: list[Article] = []
     for art in articles:
@@ -461,7 +463,7 @@ def fetch_days(
     return results
 
 
-def summarize_day(news_date: str, articles: list[Article], min_words: int) -> dict[str, Any]:
+def summarize_day(news_date: str, articles: list[Article], min_words: int = DEFAULT_MIN_WORDS) -> dict[str, Any]:
     usable = filter_usable(articles, news_date, min_words=min_words)
     by_topic = Counter(a.topic for a in usable)
     by_provider = Counter(a.provider for a in usable)
@@ -482,3 +484,88 @@ def summarize_day(news_date: str, articles: list[Article], min_words: int) -> di
         "complete": ok,
         "status": reason,
     }
+
+
+def load_articles_file(path: Path) -> list[Article]:
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    return [Article.from_dict(item) for item in raw]
+
+
+def day_ready_time_ist(news_date: str) -> datetime:
+    d = date.fromisoformat(news_date)
+    return datetime(d.year, d.month, d.day, 0, 0, 0, tzinfo=IST) + timedelta(days=1, minutes=30)
+
+
+def snapshot_day(
+    news_date: str,
+    cache_dir: Path = DEFAULT_CACHE_DIR,
+    snapshots_dir: Path = DEFAULT_SNAPSHOTS_DIR,
+    seen_days_path: Path = DEFAULT_SEEN_DAYS_PATH,
+    min_words: int = DEFAULT_MIN_WORDS,
+    max_per_topic: int = 35,
+    now_ist: datetime | None = None,
+    fetch_fn: Any | None = None,
+) -> dict[str, Any]:
+    """Save feed items and article text for one complete, unseen IST day without marking it seen."""
+    if is_day_seen(news_date, path=seen_days_path):
+        raise ValueError(f"refusing snapshot: day {news_date} is already in seen_days.json")
+
+    current = (now_ist or datetime.now(IST)).astimezone(IST)
+    ready_at = day_ready_time_ist(news_date)
+    if current < ready_at:
+        raise ValueError(
+            f"refusing snapshot: day {news_date} not ended + 30 min yet (ready at {ready_at.isoformat()})"
+        )
+
+    if fetch_fn is None:
+        fetched = fetch_days(
+            [news_date],
+            cache_dir=cache_dir,
+            articles_dir=snapshots_dir / "_raw",
+            max_per_topic=max_per_topic,
+            refresh_feeds=True,
+            min_store_words=100,
+        )[news_date]
+    else:
+        fetched = fetch_fn(news_date)
+
+    usable = filter_usable(fetched, news_date, min_words=min_words)
+    ok, reason = check_day_completeness(news_date, usable, now_ist=current)
+    if not ok:
+        raise ValueError(f"refusing snapshot: {reason}")
+
+    snapshots_dir.mkdir(parents=True, exist_ok=True)
+    snap_path = snapshots_dir / f"{news_date}.json"
+    snap_path.write_text(
+        json.dumps([a.to_dict() for a in fetched], indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    return summarize_day(news_date, fetched, min_words=min_words)
+
+
+def load_day_for_final(
+    news_date: str,
+    snapshots_dir: Path = DEFAULT_SNAPSHOTS_DIR,
+    articles_dir: Path = DEFAULT_ARTICLES_DIR,
+    seen_days_path: Path = DEFAULT_SEEN_DAYS_PATH,
+    min_words: int = DEFAULT_MIN_WORDS,
+    now_ist: datetime | None = None,
+) -> list[Article]:
+    """Load articles for run-final (prefers snapshot); refuses seen or incomplete days."""
+    if is_day_seen(news_date, path=seen_days_path):
+        raise ValueError(f"refusing final day: {news_date} is already in seen_days.json")
+
+    snap_path = snapshots_dir / f"{news_date}.json"
+    art_path = articles_dir / f"{news_date}.json"
+    if snap_path.exists():
+        raw = load_articles_file(snap_path)
+    elif art_path.exists():
+        raw = load_articles_file(art_path)
+    else:
+        raise FileNotFoundError(f"no snapshot or cached articles found for {news_date}")
+
+    usable = filter_usable(raw, news_date, min_words=min_words)
+    ok, reason = check_day_completeness(news_date, usable, now_ist=now_ist)
+    if not ok:
+        raise ValueError(f"refusing final day: {reason}")
+    return usable

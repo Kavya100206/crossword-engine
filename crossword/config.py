@@ -31,6 +31,7 @@ class AppConfig:
     target_band: tuple[int, int]
     target_center: float
     seed: int
+    min_article_words: int
     llm: LLMConfig
 
 
@@ -75,5 +76,6 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH) -> AppConfig:
         target_band=(int(band_list[0]), int(band_list[1])),
         target_center=float(puzzle_raw["target_center"]),
         seed=int(puzzle_raw["seed"]),
+        min_article_words=int(puzzle_raw.get("min_article_words", 250)),
         llm=llm_cfg,
     )

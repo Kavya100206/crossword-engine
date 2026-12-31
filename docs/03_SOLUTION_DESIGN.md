@@ -53,11 +53,13 @@ CLI (`python -m crossword ...`): fetch, make-puzzle, play, run-dev (--yes), base
 
 ## 8. Player (player.py) - FIXED from the end of F4
 - play(puzzle_public, persona, corpus) -> plays entry + detail log. puzzle_public has ONLY grid shape, ids, directions, positions, lengths, clues. Never answers, sources, topics, tiers or styles.
-- Corpus per persona built by code: FULL text for articles of the persona's topic; titles only for all other articles including "other". Built from the whole day's pool (not just the 8 source articles). Retrieval = BM25, top 3-5 short passages in the prompt.
-- Guess step (player model, temperature 0, JSON): input = persona text, clue, length, known-letter pattern from solved crossing words, passages. Output {guess, confidence}. Wrong length or non A-Z becomes "".
-- Loop: confidences for unsolved words; repeatedly take the highest-confidence word; if confidence >= THETA submit the guess, else submit "" (a miss). Correct resets the streak and re-queries only unsolved words whose crossing letters changed. Wrong or empty increments the streak. Stop when all 8 are attempted or streak >= limit (gave_up = true). Cap guess calls per persona (default 12).
-- player_fingerprint = hash(player source, prompt templates, model name, THETA, retrieval settings, call cap). Written to every play log, the improvement log and player_fingerprint.txt. Test fails on change after the freeze.
-- Isolation tests: no answers or styles in the prompt except via article text; sports corpus has no body text of non-sports articles; no state between puzzles.
+- Corpus per persona built by code: FULL text for articles of the persona's topic; titles only for all other articles including "other". Built from the whole day's pool (not just the 8 source articles). Retrieval = BM25, short passages trimmed per word so every request + output fits comfortably under 8,000 tokens (TPM cap).
+- Batched guess step (player model, temperature 0, JSON, sized for 100 RPD):
+  1. Initial call: ONE call per persona scoring all 8 open words at once (clue, length, known-letter pattern, top trimmed passages per word). Output JSON map/list of `{word, guess, confidence}`. Wrong length or non A-Z becomes `""`.
+  2. In code (fixed rules, blind to answers until grading a submitted guess): repeatedly pick the highest-confidence unsolved word; if `confidence >= THETA` submit the guess, else submit `""` (a miss). Correct resets the miss streak; wrong or empty increments it. Stop when all 8 are attempted or streak >= limit (`gave_up = true`).
+  3. Re-query: when a correct guess fills crossing letters on unsolved words, make ONE batched re-query containing ONLY the remaining unsolved words whose crossing pattern changed (keeping previous confidences for unchanged words). Cap total calls per persona (default 6).
+- player_fingerprint = hash(player source, prompt templates, model name, THETA, retrieval settings, batching/call cap). Written to every play log, the improvement log and player_fingerprint.txt. Test fails on change after the freeze.
+- Isolation tests: no answers or styles in the prompt except via article text; sports corpus has no body text of non-sports articles; no state between puzzles; prompt+max_tokens budget stays safely under 8,000 tokens.
 
 ## 9. Learning (loop.py, model.py)
 After each round, from plays only:
