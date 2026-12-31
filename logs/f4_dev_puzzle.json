@@ -1,0 +1,244 @@
+{
+  "puzzle_id": "dev-2026-12-27",
+  "news_date": "2026-12-27",
+  "grid": [
+    "########I",
+    "#####S##N",
+    "##RICHARD",
+    "M####A##I",
+    "A#SIKH##A",
+    "R###A####",
+    "VIRAT####",
+    "E###R####",
+    "L##JAZZ##"
+  ],
+  "words": [
+    {
+      "id": "1D",
+      "direction": "down",
+      "row": 1,
+      "col": 9,
+      "answer": "INDIA",
+      "clue": "hosts have sealed yet another T20I series win at home ahead of the third match in Pune",
+      "topic": "sports",
+      "source": {
+        "title": "India vs Sri Lanka Playing 11, 3rd T20 Match: Gurnoor Brar in line to make T20I debut",
+        "url": "https://indianexpress.com/article/sports/cricket/india-vs-sri-lanka-predicted-playing-11-3rd-t20-match-cuttack-11022485/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "2D",
+      "direction": "down",
+      "row": 2,
+      "col": 6,
+      "answer": "SHAH",
+      "clue": "Actor whose King box office fell after a 20% drop on Saturday",
+      "topic": "entertainment",
+      "source": {
+        "title": "King box office collection day 4 Updates: Shah Rukh Khan film earns over Rs 343 crore worldwide",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/king-box-office-collection-day-3-shah-rukh-khan-suhana-khan-live-updates-11021954/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "3A",
+      "direction": "across",
+      "row": 3,
+      "col": 3,
+      "answer": "RICHARD",
+      "clue": "ECB chief executive questioned PSL's big-spending sustainability",
+      "topic": "sports",
+      "source": {
+        "title": "‘No idea how Pakistan is funding that’: ECB chief on PSL’s spending spree",
+        "url": "https://indianexpress.com/article/sports/cricket/psl-spending-spree-ecb-chief-richard-gould-ipl-pakistan-india-11022843/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "4D",
+      "direction": "down",
+      "row": 4,
+      "col": 1,
+      "answer": "MARVEL",
+      "clue": "studio behind Avengers Doomsday, which dropped Jonathan Majors after his interview",
+      "topic": "entertainment",
+      "source": {
+        "title": "Avengers Doomsday Box Office Collection Day 10 Updates: Marvel film grosses over Rs 567 crore in India",
+        "url": "https://indianexpress.com/article/entertainment/hollywood/avengers-doomsday-box-office-collection-day-10-live-updates-india-worldwide-11022398/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "5A",
+      "direction": "across",
+      "row": 5,
+      "col": 3,
+      "answer": "SIKH",
+      "clue": "Defence Minister praised this community's bravery across Army, Air Force and Navy",
+      "topic": "current_affairs",
+      "source": {
+        "title": "‘Unparalleled courage’: Rajnath Singh lauds Sikh community’s contribution to nation’s defence",
+        "url": "https://indianexpress.com/article/india/rajnath-singh-lauds-sikh-community-contribution-to-defence-11022229/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "6D",
+      "direction": "down",
+      "row": 5,
+      "col": 5,
+      "answer": "KATRA",
+      "clue": "special trains ran from Srinagar to the pilgrimage town at the valley's southern end",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Railways steps in with 7 specials as J-K snowfall hits air, road traffic",
+        "url": "https://indianexpress.com/article/business/amid-heavy-snowfall-in-kashmir-railways-steps-in-and-runs-7-special-trains-11023012/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "7A",
+      "direction": "across",
+      "row": 7,
+      "col": 1,
+      "answer": "VIRAT",
+      "clue": "cricketer who rejected an official security escort after fans swarmed his car",
+      "topic": "sports",
+      "source": {
+        "title": "Virat Kohli & family mobbed in Mysuru, SP says ‘police security was declined’",
+        "url": "https://indianexpress.com/article/sports/virat-kohli-children-scared-confused-fans-mob-car-anushka-sharma-11022511/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "8A",
+      "direction": "across",
+      "row": 9,
+      "col": 4,
+      "answer": "JAZZ",
+      "clue": "Maxi ___ delivers the spoken part in Faithless' radio edit of \"Insomnia\"",
+      "topic": "entertainment",
+      "source": {
+        "title": "‘There’s nothing wrong with jazz – I’m just not clever enough to understand it’: Jodie Whittaker’s honest playlist",
+        "url": "https://www.theguardian.com/music/2026/dec/27/jodie-whittaker-honest-playlist-kylie-minogue-alanis-morissette-rihanna",
+        "published_date": "2026-12-27"
+      }
+    }
+  ],
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "1D",
+          "guess": "INDIA"
+        },
+        {
+          "word": "4D",
+          "guess": "MARVEL"
+        },
+        {
+          "word": "7A",
+          "guess": "VIRAT"
+        },
+        {
+          "word": "5A",
+          "guess": "SIKH"
+        },
+        {
+          "word": "3A",
+          "guess": "GOULDED"
+        },
+        {
+          "word": "6D",
+          "guess": ""
+        },
+        {
+          "word": "2D",
+          "guess": ""
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 4
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "4D",
+          "guess": "MARVEL"
+        },
+        {
+          "word": "8A",
+          "guess": "JAZZ"
+        },
+        {
+          "word": "2D",
+          "guess": "KING"
+        },
+        {
+          "word": "1D",
+          "guess": "INDIA"
+        },
+        {
+          "word": "3A",
+          "guess": "HARDING"
+        },
+        {
+          "word": "5A",
+          "guess": "SIKH"
+        },
+        {
+          "word": "7A",
+          "guess": "VIRAT"
+        },
+        {
+          "word": "6D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 5
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "1D",
+          "guess": "INDIA"
+        },
+        {
+          "word": "3A",
+          "guess": "CRICKET"
+        },
+        {
+          "word": "5A",
+          "guess": "SIKH"
+        },
+        {
+          "word": "6D",
+          "guess": "KATRA"
+        },
+        {
+          "word": "7A",
+          "guess": "KOHLI"
+        },
+        {
+          "word": "2D",
+          "guess": "SRKH"
+        },
+        {
+          "word": "4D",
+          "guess": "MARVEL"
+        },
+        {
+          "word": "8A",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 4
+    }
+  ]
+}

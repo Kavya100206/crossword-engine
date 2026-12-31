@@ -479,7 +479,7 @@ def judge_clues(
     prompt = (
         "You are a strict crossword grounding judge. Judge ONLY from each item's body passage.\n"
         "Rules:\n"
-        "- evidence: copy ONE exact sentence verbatim from the passage that directly contains the answer and backs the clue (empty string if none).\n"
+        "- evidence: copy ONE complete sentence verbatim from the passage with NO ellipses (...) that directly contains the answer and backs the clue (empty string if none).\n"
         "- supported: true iff EVERY role, title, action, person, and number in the clue matches that evidence verbatim. "
         "Reject if any role/title differs (e.g. Defence Minister != Defence chief), if an action belongs to someone else, or if the number differs.\n"
         "- unique: true iff the clue points clearly to the given answer and NOT another obvious word from the passage. "
