@@ -151,12 +151,35 @@ def test_headline_only_answer_dropped_and_body_passage_centered() -> None:
     assert not pool2[0].passage.startswith("Captain Shreyas Iyer")
 
 
-def test_clue_checks_reject_name_meta_and_normalize_ascii() -> None:
+def test_clue_checks_allow_plain_name_label_and_normalize_ascii() -> None:
     assert candidates.normalize_clue_ascii("Captain\u2019s Rs\u202f343\u2011crore win") == "Captain's Rs 343-crore win"
-    errs = candidates.check_clue("SHAH", "Box-office king's first name in a big hit")
-    assert any("name wordplay" in e for e in errs)
-    errs2 = candidates.check_clue("SINGH", "Minister's surname after the defence speech")
-    assert any("name wordplay" in e for e in errs2)
+    assert candidates.check_clue("SHAH", "Bollywood actor's first name in King box office report") == []
+    assert candidates.check_clue("KOHLI", "Cricketer's surname after fans mobbed his car in Mysuru") == []
+
+
+def test_katra_extra_unsupported_detail_case() -> None:
+    passage = (
+        '"To clear the heavy rush, seven special trains were arranged, including two '
+        'Srinagar-Katra specials on December 26 and five Srinagar-Katra specials on '
+        'December 27," a senior Railway official said.'
+    )
+    clue = "special trains ran from Srinagar to the pilgrimage town at the valley's southern end"
+    assert "southern end" not in passage.lower()
+    res = candidates.validate_judge_response(
+        [
+            {
+                "answer": "KATRA",
+                "supported": False,
+                "unique": True,
+                "evidence": passage,
+                "reason": "Passage does not state Katra is at the valley's southern end or a pilgrimage town.",
+            }
+        ],
+        expected_answers=["KATRA"],
+        passages={"KATRA": passage},
+    )
+    assert res["KATRA"].passed is False
+    assert res["KATRA"].supported is False
 
 
 def test_judge_evidence_gate_catches_shreyas_false_positive() -> None:

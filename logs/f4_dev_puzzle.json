@@ -2,108 +2,52 @@
   "puzzle_id": "dev-2026-12-27",
   "news_date": "2026-12-27",
   "grid": [
-    "########I",
-    "#####S##N",
-    "##RICHARD",
-    "M####A##I",
-    "A#SIKH##A",
-    "R###A####",
-    "VIRAT####",
-    "E###R####",
-    "L##JAZZ##"
+    "#########",
+    "########K",
+    "S#######O",
+    "I##V#SHAH",
+    "NANI#A##L",
+    "N##R#I##I",
+    "E#LADDUS#",
+    "R##T#U#R#",
+    "#####L#I#"
   ],
   "words": [
     {
       "id": "1D",
       "direction": "down",
-      "row": 1,
+      "row": 2,
       "col": 9,
-      "answer": "INDIA",
-      "clue": "hosts have sealed yet another T20I series win at home ahead of the third match in Pune",
-      "topic": "sports",
+      "answer": "KOHLI",
+      "clue": "Former Indian captain said stopping our car and frightening our children crosses a line",
+      "topic": "entertainment",
       "source": {
-        "title": "India vs Sri Lanka Playing 11, 3rd T20 Match: Gurnoor Brar in line to make T20I debut",
-        "url": "https://indianexpress.com/article/sports/cricket/india-vs-sri-lanka-predicted-playing-11-3rd-t20-match-cuttack-11022485/",
+        "title": "Why Anushka Sharma and Virat Kohli’s fight for their children’s privacy came to a head in Karnataka",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/anushka-sharma-and-virat-kohlis-fight-for-their-childrens-privacy-came-to-a-head-in-karnataka-11022688/",
         "published_date": "2026-12-27"
       }
     },
     {
       "id": "2D",
       "direction": "down",
-      "row": 2,
-      "col": 6,
-      "answer": "SHAH",
-      "clue": "Actor whose King box office fell after a 20% drop on Saturday",
-      "topic": "entertainment",
-      "source": {
-        "title": "King box office collection day 4 Updates: Shah Rukh Khan film earns over Rs 343 crore worldwide",
-        "url": "https://indianexpress.com/article/entertainment/bollywood/king-box-office-collection-day-3-shah-rukh-khan-suhana-khan-live-updates-11021954/",
-        "published_date": "2026-12-27"
-      }
-    },
-    {
-      "id": "3A",
-      "direction": "across",
       "row": 3,
-      "col": 3,
-      "answer": "RICHARD",
-      "clue": "ECB chief executive questioned PSL's big-spending sustainability",
+      "col": 1,
+      "answer": "SINNER",
+      "clue": "He fell to a shock second-round loss in the Paris heat despite winning the first two sets",
       "topic": "sports",
       "source": {
-        "title": "‘No idea how Pakistan is funding that’: ECB chief on PSL’s spending spree",
-        "url": "https://indianexpress.com/article/sports/cricket/psl-spending-spree-ecb-chief-richard-gould-ipl-pakistan-india-11022843/",
+        "title": "2026 Re-imagined: What if Alcaraz and Sinner weren’t injured",
+        "url": "https://indianexpress.com/article/sports/tennis/carlos-alcaraz-jannik-sinner-injured-alexander-zverev-no-1-2026-re-imagined-11022464/",
         "published_date": "2026-12-27"
       }
     },
     {
-      "id": "4D",
+      "id": "3D",
       "direction": "down",
       "row": 4,
-      "col": 1,
-      "answer": "MARVEL",
-      "clue": "studio behind Avengers Doomsday, which dropped Jonathan Majors after his interview",
-      "topic": "entertainment",
-      "source": {
-        "title": "Avengers Doomsday Box Office Collection Day 10 Updates: Marvel film grosses over Rs 567 crore in India",
-        "url": "https://indianexpress.com/article/entertainment/hollywood/avengers-doomsday-box-office-collection-day-10-live-updates-india-worldwide-11022398/",
-        "published_date": "2026-12-27"
-      }
-    },
-    {
-      "id": "5A",
-      "direction": "across",
-      "row": 5,
-      "col": 3,
-      "answer": "SIKH",
-      "clue": "Defence Minister praised this community's bravery across Army, Air Force and Navy",
-      "topic": "current_affairs",
-      "source": {
-        "title": "‘Unparalleled courage’: Rajnath Singh lauds Sikh community’s contribution to nation’s defence",
-        "url": "https://indianexpress.com/article/india/rajnath-singh-lauds-sikh-community-contribution-to-defence-11022229/",
-        "published_date": "2026-12-27"
-      }
-    },
-    {
-      "id": "6D",
-      "direction": "down",
-      "row": 5,
-      "col": 5,
-      "answer": "KATRA",
-      "clue": "special trains ran from Srinagar to the pilgrimage town at the valley's southern end",
-      "topic": "current_affairs",
-      "source": {
-        "title": "Railways steps in with 7 specials as J-K snowfall hits air, road traffic",
-        "url": "https://indianexpress.com/article/business/amid-heavy-snowfall-in-kashmir-railways-steps-in-and-runs-7-special-trains-11023012/",
-        "published_date": "2026-12-27"
-      }
-    },
-    {
-      "id": "7A",
-      "direction": "across",
-      "row": 7,
-      "col": 1,
+      "col": 4,
       "answer": "VIRAT",
-      "clue": "cricketer who rejected an official security escort after fans swarmed his car",
+      "clue": "Kohli declined offered official security after fans swarmed his car",
       "topic": "sports",
       "source": {
         "title": "Virat Kohli & family mobbed in Mysuru, SP says ‘police security was declined’",
@@ -112,16 +56,72 @@
       }
     },
     {
-      "id": "8A",
+      "id": "4A",
       "direction": "across",
-      "row": 9,
-      "col": 4,
-      "answer": "JAZZ",
-      "clue": "Maxi ___ delivers the spoken part in Faithless' radio edit of \"Insomnia\"",
+      "row": 4,
+      "col": 6,
+      "answer": "SHAH",
+      "clue": "Actor ____ Rukh Khan mentioned in the tweet about the film's controversy",
       "topic": "entertainment",
       "source": {
-        "title": "‘There’s nothing wrong with jazz – I’m just not clever enough to understand it’: Jodie Whittaker’s honest playlist",
-        "url": "https://www.theguardian.com/music/2026/dec/27/jodie-whittaker-honest-playlist-kylie-minogue-alanis-morissette-rihanna",
+        "title": "King box office collection day 4 Updates: Shah Rukh Khan film earns over Rs 343 crore worldwide",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/king-box-office-collection-day-3-shah-rukh-khan-suhana-khan-live-updates-11021954/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "4D",
+      "direction": "down",
+      "row": 4,
+      "col": 6,
+      "answer": "SAIDUL",
+      "clue": "He was last heard at noon on Dec 24 before a mine blast",
+      "topic": "current_affairs",
+      "source": {
+        "title": "‘His phone went silent after 6 pm’: Assam family mourns miner killed in Meghalaya blast",
+        "url": "https://indianexpress.com/article/india/assam-family-mourns-miner-killed-in-meghalaya-blast-11022165/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "5A",
+      "direction": "across",
+      "row": 5,
+      "col": 1,
+      "answer": "NANI",
+      "clue": "Telugu star praised the film as 'worked like magic' in a December X post",
+      "topic": "entertainment",
+      "source": {
+        "title": "Nani praises Vishnu Vishal, Mamitha Baiju film Irandu Vaanam: ‘Worked like magic’",
+        "url": "https://indianexpress.com/article/entertainment/tamil/nani-praises-vishnu-vishal-mamitha-baiju-film-irandu-vaanam-11022472/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "6A",
+      "direction": "across",
+      "row": 7,
+      "col": 3,
+      "answer": "LADDUS",
+      "clue": "Buffer stock of 10 lakh Tirumala-Tirupati sweets cited",
+      "topic": "current_affairs",
+      "source": {
+        "title": "10 lakh extra laddus, no VIPs: Tirupati tackles pilgrim rush like never before",
+        "url": "https://indianexpress.com/article/india/tirumala-rush-ttd-cancels-vip-darshans-december-27-28-29-halts-queues-ten-lakh-laddus-buffer-stock-11022972/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "7D",
+      "direction": "down",
+      "row": 7,
+      "col": 8,
+      "answer": "SRI",
+      "clue": "India face Lanka in third T20I in Pune",
+      "topic": "sports",
+      "source": {
+        "title": "India vs Sri Lanka Playing 11, 3rd T20 Match: Gurnoor Brar in line to make T20I debut",
+        "url": "https://indianexpress.com/article/sports/cricket/india-vs-sri-lanka-predicted-playing-11-3rd-t20-match-cuttack-11022485/",
         "published_date": "2026-12-27"
       }
     }
@@ -132,108 +132,112 @@
       "attempts": [
         {
           "word": "1D",
-          "guess": "INDIA"
+          "guess": "KOHLI"
         },
         {
-          "word": "4D",
-          "guess": "MARVEL"
-        },
-        {
-          "word": "7A",
-          "guess": "VIRAT"
-        },
-        {
-          "word": "5A",
-          "guess": "SIKH"
-        },
-        {
-          "word": "3A",
-          "guess": "GOULDED"
-        },
-        {
-          "word": "6D",
-          "guess": ""
+          "word": "4A",
+          "guess": "SHAH"
         },
         {
           "word": "2D",
-          "guess": ""
+          "guess": "SINNER"
+        },
+        {
+          "word": "3D",
+          "guess": "KOHLI"
+        },
+        {
+          "word": "5A",
+          "guess": "NANI"
+        },
+        {
+          "word": "6A",
+          "guess": "LADDUS"
+        },
+        {
+          "word": "7D",
+          "guess": "SRI"
+        },
+        {
+          "word": "4D",
+          "guess": "SUNDAY"
         }
       ],
-      "gave_up": true,
-      "words_solved": 4
+      "gave_up": false,
+      "words_solved": 6
     },
     {
       "persona": "entertainment_fan",
       "attempts": [
         {
-          "word": "4D",
-          "guess": "MARVEL"
-        },
-        {
-          "word": "8A",
-          "guess": "JAZZ"
-        },
-        {
-          "word": "2D",
-          "guess": "KING"
-        },
-        {
           "word": "1D",
-          "guess": "INDIA"
+          "guess": "KOHLI"
         },
         {
-          "word": "3A",
-          "guess": "HARDING"
+          "word": "4A",
+          "guess": "SHAH"
+        },
+        {
+          "word": "3D",
+          "guess": "KOHLI"
         },
         {
           "word": "5A",
-          "guess": "SIKH"
+          "guess": "NANI"
         },
         {
-          "word": "7A",
-          "guess": "VIRAT"
+          "word": "6A",
+          "guess": "LADDUS"
         },
         {
-          "word": "6D",
+          "word": "7D",
+          "guess": "SLA"
+        },
+        {
+          "word": "2D",
+          "guess": ""
+        },
+        {
+          "word": "4D",
           "guess": ""
         }
       ],
       "gave_up": false,
-      "words_solved": 5
+      "words_solved": 4
     },
     {
       "persona": "current_affairs_fan",
       "attempts": [
         {
-          "word": "1D",
-          "guess": "INDIA"
-        },
-        {
-          "word": "3A",
-          "guess": "CRICKET"
-        },
-        {
-          "word": "5A",
-          "guess": "SIKH"
-        },
-        {
-          "word": "6D",
-          "guess": "KATRA"
-        },
-        {
-          "word": "7A",
+          "word": "3D",
           "guess": "KOHLI"
         },
         {
-          "word": "2D",
-          "guess": "SRKH"
+          "word": "5A",
+          "guess": "NANI"
+        },
+        {
+          "word": "4A",
+          "guess": "SHAH"
         },
         {
           "word": "4D",
-          "guess": "MARVEL"
+          "guess": "SAIDUL"
         },
         {
-          "word": "8A",
+          "word": "1D",
+          "guess": "RAHUL"
+        },
+        {
+          "word": "6A",
+          "guess": "LADDUS"
+        },
+        {
+          "word": "7D",
+          "guess": ""
+        },
+        {
+          "word": "2D",
           "guess": ""
         }
       ],

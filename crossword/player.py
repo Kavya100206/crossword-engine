@@ -155,6 +155,12 @@ def _pattern_for(word: dict[str, Any], known_cells: dict[tuple[int, int], str]) 
     return "".join(known_cells.get(pos, "_") for pos in _word_cells(word))
 
 
+def _matches_pattern(guess: str, pattern: str) -> bool:
+    if len(guess) != len(pattern):
+        return False
+    return all(p == "_" or g == p for g, p in zip(guess, pattern))
+
+
 def _sanitize_guess(raw_guess: str, length: int) -> str:
     cleaned = raw_guess.strip().upper()
     if len(cleaned) != length or not re.fullmatch(r"[A-Z]+", cleaned):
@@ -275,10 +281,21 @@ def play_puzzle(
     streak = 0
 
     while unsolved and streak < limit:
+        # Ensure any unsolved word whose crossings changed is re-queried before submitting.
+        changed_now = [
+            wid
+            for wid in sorted(unsolved)
+            if _pattern_for(by_id[wid], known_cells) != last_queried_pattern.get(wid, "")
+        ]
+        if changed_now and calls_used < max_calls:
+            query_batch(changed_now)
+
         # Highest confidence unsolved word next (stable tie-break by word id).
         next_wid = max(sorted(unsolved), key=lambda wid: predictions.get(wid, ("", 0.0))[1])
         raw_guess, conf = predictions.get(next_wid, ("", 0.0))
-        submitted = raw_guess if (conf >= theta and raw_guess) else ""
+        current_pattern = _pattern_for(by_id[next_wid], known_cells)
+        fits_pattern = bool(raw_guess) and _matches_pattern(raw_guess, current_pattern)
+        submitted = raw_guess if (conf >= theta and fits_pattern) else ""
         is_correct = bool(submitted) and answer_checker(next_wid, submitted)
 
         attempts.append({"word": next_wid, "guess": submitted})
@@ -286,8 +303,10 @@ def play_puzzle(
             {
                 "word": next_wid,
                 "raw_guess": raw_guess,
+                "pattern": current_pattern,
                 "submitted": submitted,
                 "confidence": conf,
+                "pattern_ok": fits_pattern,
                 "correct": is_correct,
             }
         )
@@ -299,14 +318,6 @@ def play_puzzle(
             # Fill crossing letters revealed by this verified correct guess.
             for (r, c), ch in zip(_word_cells(by_id[next_wid]), submitted):
                 known_cells[(r, c)] = ch
-            # ONE batched re-query ONLY for remaining unsolved words whose pattern changed.
-            changed = [
-                wid
-                for wid in sorted(unsolved)
-                if _pattern_for(by_id[wid], known_cells) != last_queried_pattern.get(wid, "")
-            ]
-            if changed and calls_used < max_calls:
-                query_batch(changed)
         else:
             streak += 1
 

@@ -24,10 +24,6 @@ STOPWORDS = {
 }
 
 STALE_WORDS = ("current", "latest", "new", "now", "today", "yesterday", "tomorrow")
-_NAME_META_RE = re.compile(
-    r"\b(?:first name|last name|surname|given name|family name|middle name)\b",
-    flags=re.IGNORECASE,
-)
 _DATE_HINT_RE = re.compile(
     r"\b(?:20\d{2}|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|"
     r"january|february|march|april|june|july|august|september|october|november|december|"
@@ -225,8 +221,6 @@ def check_clue(answer: str, clue: str, min_len: int = 20, max_len: int = 110) ->
     # Exact rule from starter/check_puzzle.py
     if answer.lower() in re.sub(r"[^a-z]", "", text.lower()):
         errs.append("clue contains the answer")
-    if _NAME_META_RE.search(text):
-        errs.append("meta name wordplay not allowed")
     low = text.lower()
     if not _DATE_HINT_RE.search(text):
         for sw in STALE_WORDS:
@@ -391,6 +385,7 @@ def propose_candidates(
             "- EXACTLY one English word or surname/proper noun, 3 to 9 letters, A-Z only (no spaces/hyphens/digits).\n"
             "- The word MUST appear verbatim as a whole word in the title or lead.\n"
             "- Prefer concrete nouns, names, places, teams, or strong verbs; avoid generic fillers.\n"
+            "- For people, prefer surnames over first names.\n"
             'Return ONLY valid JSON: {"candidates": [{"answer": "WORD", "article_id": "..."}]}\n\n'
             "Articles:\n" + "\n".join(lines)
         )
@@ -441,7 +436,8 @@ def generate_clues(
             "- 20 to 110 characters per clue, plain ASCII punctuation.\n"
             "- Do NOT include the answer letters consecutively anywhere in the clue (even inside another word!).\n"
             "- Do NOT write near-copies of the headline.\n"
-            "- Do NOT use wordplay about first name, last name, surname, or given name.\n"
+            "- If the answer is part of a person's name, plainly state 'first name' or 'surname' (no clever wordplay).\n"
+            "- Do NOT add any descriptive detail, location, adjective, or cause that the passage does not explicitly state.\n"
             "- Copy every role, title, action, and number accurately from the passage (do not swap people or titles).\n"
             "- Avoid undated stale words: current, latest, new, now, today, yesterday, tomorrow.\n"
             'Return ONLY valid JSON: {"clues": [{"answer": "WORD", "clue": "..."}]}\n\n'
@@ -480,10 +476,10 @@ def judge_clues(
         "You are a strict crossword grounding judge. Judge ONLY from each item's body passage.\n"
         "Rules:\n"
         "- evidence: copy ONE complete sentence verbatim from the passage with NO ellipses (...) that directly contains the answer and backs the clue (empty string if none).\n"
-        "- supported: true iff EVERY role, title, action, person, and number in the clue matches that evidence verbatim. "
-        "Reject if any role/title differs (e.g. Defence Minister != Defence chief), if an action belongs to someone else, or if the number differs.\n"
+        "- supported: true iff EVERY role, title, action, person, number, descriptive detail, location, cause, and timeline claim in the clue is explicitly stated in that evidence sentence. "
+        "REJECT if the clue adds ANY detail not in the passage (e.g. 'at the valley's southern end' when the passage only names the town; 'dropped after his interview' when the passage does not state he was dropped because of/after the interview), or if any role/title differs (e.g. Defence Minister != Defence chief).\n"
         "- unique: true iff the clue points clearly to the given answer and NOT another obvious word from the passage. "
-        "Reject if the answer is only part of a multi-word name and the clue does not make unambiguously clear which part is wanted (or uses first-name/surname wordplay).\n"
+        "If the answer is only part of a person's multi-word name, REJECT unless the clue plainly says 'first name' or 'surname'.\n"
         "- reason: one short sentence.\n"
         'Return ONLY valid JSON: {"results": [{"answer": "WORD", "supported": true, "unique": true, "evidence": "...", "reason": "..."}]}\n\n'
         + body

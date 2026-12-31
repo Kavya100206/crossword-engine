@@ -238,3 +238,56 @@ def test_fingerprint_is_stable_and_sensitive_to_theta() -> None:
     fp3 = player.compute_fingerprint(model="qwen/qwen3.8-27b", theta=0.6, top_k=2, max_passage_words=70, max_calls=6)
     assert fp1 == fp2
     assert fp1 != fp3
+
+
+def test_player_rejects_guess_contradicting_crossing_pattern(tmp_path: Path) -> None:
+    sample = json.loads(Path("starter/sample_puzzle.json").read_text(encoding="utf-8"))
+    pub = creator.puzzle_public(sample)
+    answers = {w["id"]: w["answer"] for w in sample["words"]}
+    call_num = 0
+
+    def fake_post(url: str, headers: dict[str, str], payload: dict) -> llm.HttpResponse:
+        nonlocal call_num
+        call_num += 1
+        if call_num == 1:
+            guesses = [
+                {"word": "1D", "guess": "TRAILER", "confidence": 0.99},
+                {"word": "3A", "guess": "WRONG", "confidence": 0.90},
+                {"word": "2D", "guess": "ZZZZZZ", "confidence": 0.30},
+                {"word": "4D", "guess": "ZZZZZZ", "confidence": 0.30},
+                {"word": "5D", "guess": "ZZZZZ", "confidence": 0.30},
+                {"word": "6D", "guess": "ZZZZZZ", "confidence": 0.30},
+                {"word": "7A", "guess": "ZZZZZ", "confidence": 0.30},
+                {"word": "8A", "guess": "ZZZZZZ", "confidence": 0.30},
+            ]
+        else:
+            # 1D filled row 3 col 1 = 'A', so 3A pattern is "A____".
+            # Model stubbornly returns "CRISP" (starts with C != A) -> code MUST turn it into ""!
+            guesses = [{"word": "3A", "guess": "CRISP", "confidence": 0.95}]
+        return llm.HttpResponse(
+            status_code=200,
+            headers={},
+            body={
+                "choices": [{"message": {"content": json.dumps({"guesses": guesses})}}],
+                "usage": {"prompt_tokens": 100, "completion_tokens": 50, "total_tokens": 150},
+            },
+        )
+
+    client = llm.GroqClient(cache_dir=tmp_path / "cache", api_key="test", post_fn=fake_post)
+    out = player.play_puzzle(
+        puzzle_pub=pub,
+        persona="sports_fan",
+        corpus=player.build_corpus(_sample_articles(), "sports_fan"),
+        client=client,
+        model="qwen/qwen3.8-27b",
+        answer_checker=lambda wid, guess: guess == answers[wid],
+        theta=0.5,
+        max_calls=6,
+    )
+    assert call_num == 2
+    step_3a = next(s for s in out["trace"] if s["word"] == "3A")
+    assert step_3a["pattern"] == "A____"
+    assert step_3a["raw_guess"] == "CRISP"
+    assert step_3a["pattern_ok"] is False
+    assert step_3a["submitted"] == ""
+    assert step_3a["correct"] is False

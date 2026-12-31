@@ -170,7 +170,7 @@ def format_puzzle_plain_text(
             if play_details and persona in play_details:
                 for step in play_details[persona].get("trace", []):
                     lines.append(
-                        f"    - {step['word']}: guess={step['submitted']!r} "
+                        f"    - {step['word']}: pat={step.get('pattern', '')!r} guess={step['submitted']!r} "
                         f"(raw={step['raw_guess']!r}, conf={step['confidence']:.2f}) "
                         f"-> {'OK' if step['correct'] else 'MISS'}"
                     )
