@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
-from crossword import budget, config, llm, loop, news
+from crossword import budget, config, llm, loop, news, v3
 from starter.check_puzzle import check as check_puzzle
 
 
@@ -252,8 +252,59 @@ def _cmd_run_dev_v2(cfg: config.AppConfig, yes: bool, fresh: bool) -> int:
     return code
 
 
-def _cmd_run_final(cfg: config.AppConfig, yes: bool, state_dir: Path | None = None, use_v1: bool = False) -> int:
-    chosen_state = Path("creator_state/round_5") if use_v1 else (state_dir or Path("creator_state/v2/round_5"))
+def _cmd_run_dev_v3(cfg: config.AppConfig, yes: bool, fresh: bool = False) -> int:
+    ok, msg = budget.check_yes_gate("run-dev-v3", num_days=len(cfg.dates.dev_days), yes=yes)
+    print(msg)
+    print("State dir: creator_state/v3/ (4-cell anchor, Beta(2,2) neutral start, strict quality checks ON)")
+    per_model = loop.estimate_suite_cost(cfg, cfg.dates.dev_days)
+    remaining = loop.read_remaining_quota()
+    print("Per-model estimate vs remaining quota:")
+    for m, est in per_model.items():
+        rem = remaining.get(m, "unknown")
+        print(f"  - {m}: ~{est['calls']} calls / ~{est['tokens']:,} tok | last remaining: {rem}")
+    if not ok:
+        return 2
+    code, _ = v3.run_dev_v3(cfg=cfg, fresh=fresh)
+    return code
+
+
+def _cmd_compare_heldout_v3(cfg: config.AppConfig, yes: bool, day: str) -> int:
+    per_model = loop.estimate_suite_cost(cfg, [day, day])
+    # Both states share the exact same candidate pool for `day`, so creator_cheap runs at most once.
+    pool_est = loop.estimate_suite_cost(cfg, [day])[cfg.llm.creator_cheap_model]
+    per_model[cfg.llm.creator_cheap_model] = pool_est
+    remaining = loop.read_remaining_quota()
+    print(f"Held-out v3 comparison on {day} (round_0 vs learned v3, same candidate pool, learning OFF):")
+    for m, est in per_model.items():
+        print(f"  - {m}: ~{est['calls']} calls / ~{est['tokens']:,} tok | last remaining: {remaining.get(m, 'unknown')}")
+    if not yes:
+        print("Re-run with --yes to proceed (do not run until Phase 4 is approved).")
+        return 2
+    res = v3.compare_heldout_v3(cfg=cfg, day=day)
+    r0, r5 = res["round_0"], res["round_5"]
+    print(
+        f"HELDOUT-V3 {day}: round_0 in_band={r0['personas_in_band']}/3 dist={r0['total_dist_to_target']} | "
+        f"round_5 in_band={r5['personas_in_band']}/3 dist={r5['total_dist_to_target']}"
+    )
+    return 0
+
+
+def _cmd_run_final(
+    cfg: config.AppConfig,
+    yes: bool,
+    state_dir: Path | None = None,
+    use_v1: bool = False,
+    use_v3: bool = False,
+) -> int:
+    if use_v1 and use_v3:
+        print("ERROR pass at most one of --use-v1 or --use-v3")
+        return 1
+    if use_v3:
+        chosen_state = Path("creator_state/v3/round_5")
+    elif use_v1:
+        chosen_state = Path("creator_state/round_5")
+    else:
+        chosen_state = state_dir or Path("creator_state/v2/round_5")
     ok, msg = budget.check_yes_gate("run-final", num_days=len(cfg.dates.final_days), yes=yes)
     print(msg)
     print(f"State dir: {chosen_state} (learning off, strict quality checks ON)")
@@ -313,6 +364,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_dev2.add_argument("--yes", action="store_true")
     p_dev2.add_argument("--fresh", action="store_true", help="Never skip completed rounds")
 
+    p_dev3 = sub.add_parser("run-dev-v3", help="Run 5 v3 dev rounds with 4-cell anchor model (requires --yes)")
+    p_dev3.add_argument("--yes", action="store_true")
+    p_dev3.add_argument("--fresh", action="store_true", help="Stage cleanly and replace only if all rounds succeed")
+
     p_base = sub.add_parser("baseline", help="Run frozen baseline on dev days (requires --yes)")
     p_base.add_argument("--yes", action="store_true")
     p_base.add_argument("--fresh", action="store_true", help="Never skip completed rounds")
@@ -321,10 +376,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_final.add_argument("--yes", action="store_true")
     p_final.add_argument("--state-dir", type=Path, default=None, help="Creator state dir (default: creator_state/v2/round_5)")
     p_final.add_argument("--use-v1", action="store_true", help="Use v1 creator_state/round_5 instead of v2")
+    p_final.add_argument("--use-v3", action="store_true", help="Use v3 creator_state/v3/round_5 instead of v2")
 
     p_held = sub.add_parser("compare-heldout", help="Compare round_0 vs round_5 on held-out 2026-12-30 (requires --yes)")
     p_held.add_argument("--day", default="2026-12-30")
     p_held.add_argument("--yes", action="store_true")
+
+    p_held3 = sub.add_parser("compare-heldout-v3", help="Compare v3 round_0 vs round_5 on same pool for 2026-12-30 (requires --yes)")
+    p_held3.add_argument("--day", default="2026-12-30")
+    p_held3.add_argument("--yes", action="store_true")
     return parser
 
 
@@ -348,10 +408,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_run_dev(cfg, yes=args.yes, fresh=args.fresh)
     if args.command == "run-dev-v2":
         return _cmd_run_dev_v2(cfg, yes=args.yes, fresh=args.fresh)
+    if args.command == "run-dev-v3":
+        return _cmd_run_dev_v3(cfg, yes=args.yes, fresh=args.fresh)
     if args.command == "baseline":
         return _cmd_baseline(cfg, yes=args.yes, fresh=args.fresh)
     if args.command == "run-final":
-        return _cmd_run_final(cfg, yes=args.yes, state_dir=args.state_dir, use_v1=args.use_v1)
+        return _cmd_run_final(cfg, yes=args.yes, state_dir=args.state_dir, use_v1=args.use_v1, use_v3=args.use_v3)
     if args.command == "compare-heldout":
         return _cmd_compare_heldout(cfg, yes=args.yes, day=args.day)
+    if args.command == "compare-heldout-v3":
+        return _cmd_compare_heldout_v3(cfg, yes=args.yes, day=args.day)
     return 1

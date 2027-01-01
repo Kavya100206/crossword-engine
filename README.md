@@ -57,15 +57,21 @@ Each `snapshot` refuses days that are already seen or not ended + 30 minutes IST
 .venv/bin/python -m crossword run-dev --yes
 .venv/bin/python -m crossword run-dev-v2 --yes
 .venv/bin/python -m crossword run-dev-v2 --yes --fresh
-.venv/bin/python -m crossword run-final --yes
+.venv/bin/python -m crossword run-dev-v3 --yes
+.venv/bin/python -m crossword run-dev-v3 --yes --fresh
+.venv/bin/python -m crossword compare-heldout-v3 --yes
+.venv/bin/python -m crossword run-final --use-v3 --yes
 ```
 
-`baseline`, `run-dev`, `run-dev-v2`, `compare-heldout`, and `run-final` print estimated calls/tokens and remaining quota and exit with code 2 unless `--yes` is passed.
+`baseline`, `run-dev`, `run-dev-v2`, `run-dev-v3`, `compare-heldout`, `compare-heldout-v3`, and `run-final` print estimated calls/tokens and remaining quota and exit with code 2 unless `--yes` is passed.
 
 - `baseline`: learning off, uses `creator_state/round_0`, writes `logs/baseline/` and `logs/baseline_log.{json,md}`.
 - `run-dev` (v1): learning on, uses `creator_state/round_0..5`, writes `logs/dev/` and `logs/improvement_log.{json,md}`.
 - `run-dev-v2`: adaptive `help_level` (0/1/2) on, uses `creator_state/v2/`, writes `logs/dev_v2/` and `logs/improvement_log_v2.{json,md}`.
-- `run-final`: uses `creator_state/v2/round_5` by default (pass `--use-v1` to use `creator_state/round_5`, or `--state-dir <path>`), learning off, strict quality checks ON, loads days via `load_day_for_final`, writes `submission/final-1..3.json`.
+- `run-dev-v3`: 4-cell anchor model (`own/other x anchor low[0-1]/high[2-3]`, neutral `Beta(2,2)` start, min 2 low and 2 high clues), uses `creator_state/v3/`, writes `logs/dev_v3/` and `logs/improvement_log_v3.{json,md}`.
+- `compare-heldout-v3`: compares `creator_state/v3/round_0` vs `creator_state/v3/round_5` on the exact same candidate pool for `2026-12-30` (learning off).
+- `run-final`: uses `creator_state/v2/round_5` by default (pass `--use-v3` for `creator_state/v3/round_5`, `--use-v1` for `creator_state/round_5`, or `--state-dir <path>`), learning off, strict quality checks ON, loads days via `load_day_for_final`, writes `submission/final-1..3.json`.
+- Safe `--fresh`: `baseline`, `run-dev`, `run-dev-v2`, and `run-dev-v3` stage `--fresh` outputs in a temp directory and promote them only after all rounds pass, so a failed run never overwrites committed logs. On a rate-limit pause, `--fresh` returns exit code 3 without touching committed files.
 
 ## Frozen player
 
