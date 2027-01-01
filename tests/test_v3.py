@@ -264,6 +264,19 @@ def test_choose_layout_enforces_min_two_low_and_two_high() -> None:
     assert n_low >= 2 and n_high >= 2
 
 
+def test_default_model_chooses_balanced_four_four() -> None:
+    pool = _make_pool()
+    by_ans = {c.answer: c for c in pool}
+    lays = grid.build_layouts([c.to_grid_candidate() for c in pool], k=5, seed=42, topic_quotas=v3.TOPIC_QUOTAS)
+    assert lays
+    am = v3.default_anchor_model()
+    for seed in (1, 17, 42, 101):
+        _, anchors, _ = v3.choose_layout_and_anchors(lays, by_ans, am, seed=seed)
+        n_low = sum(1 for v in anchors.values() if v == "low")
+        n_high = sum(1 for v in anchors.values() if v == "high")
+        assert (n_low, n_high) == (4, 4)
+
+
 def test_retry_once_then_swap_on_anchor_miss() -> None:
     pool = _make_pool()
     am = v3.default_anchor_model()

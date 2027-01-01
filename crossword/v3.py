@@ -206,18 +206,19 @@ def predict_anchor_layout(
     return out
 
 
+BALANCE_TIE_TOL = 0.05
+
+
 def choose_layout_and_anchors(
     layouts: Sequence[grid.Layout],
     by_answer: dict[str, candidates.WordCandidate],
     am: AnchorModel,
     seed: int = 42,
     recent_answers: set[str] | None = None,
+    tie_tol: float = BALANCE_TIE_TOL,
 ) -> tuple[grid.Layout, dict[str, str], dict[str, dict[str, float]]]:
-    """Pick layout and high/low mix closest to 5.5 per persona (min 2 low and min 2 high)."""
-    best_obj = float("inf")
-    best_lay: grid.Layout | None = None
-    best_anchors: dict[str, str] = {}
-    best_pred: dict[str, dict[str, float]] = {}
+    """Pick layout and high/low mix closest to 5.5 per persona (min 2 low/high; ties -> 4/4)."""
+    layout_winners: list[tuple[float, float, int, grid.Layout, dict[str, str], dict[str, dict[str, float]]]] = []
     rng = random.Random(seed)
 
     for idx, lay in enumerate(layouts):
@@ -226,14 +227,18 @@ def choose_layout_and_anchors(
         sources = {by_answer[w.answer].source_url for w in lay.words}
         recent_hits = len({w.answer for w in lay.words} & (recent_answers or set()))
         penalty = 0.25 * recent_hits - 0.04 * len(topics) - 0.015 * len(sources) - 0.01 * lay.interlocks
+        half = len(lay.words) / 2.0
 
         # Evaluate every allowed count of high-anchor clues k in [2..6] (at least 2 low and 2 high).
         word_indices = list(range(len(lay.words)))
+        lay_candidates: list[tuple[float, float, int, dict[str, str], dict[str, dict[str, float]]]] = []
+        order = 0
         for n_high in range(MIN_PER_ANCHOR_LEVEL, len(lay.words) - MIN_PER_ANCHOR_LEVEL + 1):
             # Sample balanced assignments across topics deterministically.
             high_set_candidates = [word_indices[:n_high], word_indices[-n_high:]]
             for _ in range(2):
                 high_set_candidates.append(sorted(rng.sample(word_indices, n_high)))
+            bal_dist = abs(n_high - half)
             for hi in high_set_candidates:
                 hi_s = set(hi)
                 anchors = {w.answer: ("high" if wi in hi_s else "low") for wi, w in enumerate(lay.words)}
@@ -241,14 +246,20 @@ def choose_layout_and_anchors(
                 pred = predict_anchor_layout(info, am, seed=lay_seed, n_runs=am.mc_runs)
                 dist = sum(abs(v["mean_solves"] - am.target) for v in pred.values())
                 obj = dist + penalty
-                if obj < best_obj:
-                    best_obj = obj
-                    best_lay = lay
-                    best_anchors = anchors
-                    best_pred = pred
+                lay_candidates.append((obj, bal_dist, order, anchors, pred))
+                order += 1
 
-    if best_lay is None:
+        # Within this layout (shared CRN seed), pick near-ties closest to 4 low / 4 high.
+        min_lay_obj = min(c[0] for c in lay_candidates)
+        near_lay = [c for c in lay_candidates if c[0] <= min_lay_obj + tie_tol]
+        w_obj, w_bal, _, w_anchors, w_pred = min(near_lay, key=lambda c: (c[1], c[0], c[2]))
+        layout_winners.append((w_obj, w_bal, idx, lay, w_anchors, w_pred))
+
+    if not layout_winners:
         raise ValueError("no candidate layouts provided")
+    min_obj = min(c[0] for c in layout_winners)
+    near_best = [c for c in layout_winners if c[0] <= min_obj + tie_tol]
+    _, _, _, best_lay, best_anchors, best_pred = min(near_best, key=lambda c: (c[1], c[0], c[2]))
     return best_lay, best_anchors, best_pred
 
 
