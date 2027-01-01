@@ -1,0 +1,248 @@
+{
+  "puzzle_id": "base-3",
+  "news_date": "2026-12-27",
+  "grid": [
+    "#J#####P#",
+    "#H####DEV",
+    "NANI###T#",
+    "###N###R#",
+    "###DURGA#",
+    "###I###P#",
+    "##EAST#O#",
+    "#######L#",
+    "###SINNER"
+  ],
+  "words": [
+    {
+      "id": "1D",
+      "direction": "down",
+      "row": 1,
+      "col": 2,
+      "answer": "JHA",
+      "clue": "Surname of the RTI activist shot in Delhi while returning from a gym",
+      "topic": "current_affairs",
+      "source": {
+        "title": "India news Live Updates, 27 December 2026: RTI activist shot dead by three motorcycle-borne men in Delhi’s Dwarka",
+        "url": "https://indianexpress.com/article/india/india-breaking-news-live-updates-27-december-2026-bengal-chinakuri-mine-rescue-sheikh-hasina-bangladesh-karnataka-accident-narendra-modi-delhi-mumbai-weather-11022439/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "2D",
+      "direction": "down",
+      "row": 1,
+      "col": 8,
+      "answer": "PETRAPOLE",
+      "clue": "Surname of the border crossing where a businessman fears delays if Hasina appears",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Fortified Benapole, anxious Petrapole: Border point braces for Sheikh Hasina return",
+        "url": "https://indianexpress.com/article/india/benapole-petrapole-border-point-braces-for-sheikh-hasina-return-11022218/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "3A",
+      "direction": "across",
+      "row": 2,
+      "col": 7,
+      "answer": "DEV",
+      "clue": "First name of the former Indian captain who said commentary isn't his forte",
+      "topic": "sports",
+      "source": {
+        "title": "‘Played for 15 years, talked for 50’: Kapil Dev on his respect for Sunil Gavaskar, Ravi Shastri as commentators",
+        "url": "https://indianexpress.com/article/sports/cricket/kapil-dev-sunil-gavaskar-ravi-shastri-harsha-bhogle-gautam-gambhir-commentators-respect-11022702/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "4A",
+      "direction": "across",
+      "row": 3,
+      "col": 1,
+      "answer": "NANI",
+      "clue": "Telugu star praised Irandu Vaanam on X, calling it \"worked like magic\"",
+      "topic": "entertainment",
+      "source": {
+        "title": "Nani praises Vishnu Vishal, Mamitha Baiju film Irandu Vaanam: ‘Worked like magic’",
+        "url": "https://indianexpress.com/article/entertainment/tamil/nani-praises-vishnu-vishal-mamitha-baiju-film-irandu-vaanam-11022472/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "5D",
+      "direction": "down",
+      "row": 3,
+      "col": 4,
+      "answer": "INDIA",
+      "clue": "Country that sealed another home T20I series win before facing Sri Lanka",
+      "topic": "sports",
+      "source": {
+        "title": "India vs Sri Lanka Playing 11, 3rd T20 Match: Gurnoor Brar in line to make T20I debut",
+        "url": "https://indianexpress.com/article/sports/cricket/india-vs-sri-lanka-predicted-playing-11-3rd-t20-match-cuttack-11022485/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "6A",
+      "direction": "across",
+      "row": 5,
+      "col": 4,
+      "answer": "DURGA",
+      "clue": "Festival deity name appearing in the Kolkata pandal row",
+      "topic": "entertainment",
+      "source": {
+        "title": "Durga Puja pandal scene cut from King after controversy, SRK says, ‘Only intention was to entertain you’",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/durga-puja-pandal-scene-cut-from-srk-starrer-king-after-controversy-11022220/",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "7A",
+      "direction": "across",
+      "row": 7,
+      "col": 3,
+      "answer": "EAST",
+      "clue": "Band mentioned as the artist of 'It's Alright' in the music recollection",
+      "topic": "entertainment",
+      "source": {
+        "title": "‘There’s nothing wrong with jazz – I’m just not clever enough to understand it’: Jodie Whittaker’s honest playlist",
+        "url": "https://www.theguardian.com/music/2026/dec/27/jodie-whittaker-honest-playlist-kylie-minogue-alanis-morissette-rihanna",
+        "published_date": "2026-12-27"
+      }
+    },
+    {
+      "id": "8A",
+      "direction": "across",
+      "row": 9,
+      "col": 4,
+      "answer": "SINNER",
+      "clue": "Surname of the player who fell in the Paris second round after leading two sets",
+      "topic": "sports",
+      "source": {
+        "title": "2026 Re-imagined: What if Alcaraz and Sinner weren’t injured",
+        "url": "https://indianexpress.com/article/sports/tennis/carlos-alcaraz-jannik-sinner-injured-alexander-zverev-no-1-2026-re-imagined-11022464/",
+        "published_date": "2026-12-27"
+      }
+    }
+  ],
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "2D",
+          "guess": "PETRAPOLE"
+        },
+        {
+          "word": "8A",
+          "guess": "SINNER"
+        },
+        {
+          "word": "4A",
+          "guess": "NANI"
+        },
+        {
+          "word": "5D",
+          "guess": "INDIA"
+        },
+        {
+          "word": "6A",
+          "guess": "DURGA"
+        },
+        {
+          "word": "1D",
+          "guess": ""
+        },
+        {
+          "word": "3A",
+          "guess": ""
+        },
+        {
+          "word": "7A",
+          "guess": ""
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 5
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "4A",
+          "guess": "NANI"
+        },
+        {
+          "word": "2D",
+          "guess": "PETRAPOLE"
+        },
+        {
+          "word": "5D",
+          "guess": "INDIA"
+        },
+        {
+          "word": "6A",
+          "guess": "DURGA"
+        },
+        {
+          "word": "1D",
+          "guess": ""
+        },
+        {
+          "word": "3A",
+          "guess": ""
+        },
+        {
+          "word": "7A",
+          "guess": ""
+        },
+        {
+          "word": "8A",
+          "guess": ""
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 4
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "2D",
+          "guess": "PETRAPOLE"
+        },
+        {
+          "word": "1D",
+          "guess": "JHA"
+        },
+        {
+          "word": "4A",
+          "guess": "NANI"
+        },
+        {
+          "word": "5D",
+          "guess": "INDIA"
+        },
+        {
+          "word": "6A",
+          "guess": "DURGA"
+        },
+        {
+          "word": "3A",
+          "guess": ""
+        },
+        {
+          "word": "8A",
+          "guess": ""
+        },
+        {
+          "word": "7A",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 5
+    }
+  ]
+}

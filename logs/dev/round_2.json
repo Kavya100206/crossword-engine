@@ -1,0 +1,248 @@
+{
+  "puzzle_id": "dev-2",
+  "news_date": "2026-12-26",
+  "grid": [
+    "LADAKH###",
+    "###R#####",
+    "###S##H##",
+    "N#MEGHANA",
+    "A##N##R#K",
+    "T##A##R#H",
+    "RAILWAY#I",
+    "A#######L",
+    "JANHVI###"
+  ],
+  "words": [
+    {
+      "id": "1A",
+      "direction": "across",
+      "row": 1,
+      "col": 1,
+      "answer": "LADAKH",
+      "clue": "Region where heavy snowfall triggered avalanches and rockfalls, mentioned alongside Jammu and Kashmir.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "9 dead as snowfall, avalanches upend life in J&K, Ladakh",
+        "url": "https://indianexpress.com/article/india/at-least-3-killed-one-missing-after-avalanche-in-jammu-and-kashmirs-bandipora-11021583/",
+        "published_date": "2026-12-26"
+      }
+    },
+    {
+      "id": "2D",
+      "direction": "down",
+      "row": 1,
+      "col": 4,
+      "answer": "ARSENAL",
+      "clue": "First name of the club that reached the Champions League final in Budapest after winning the Premier League.",
+      "topic": "sports",
+      "source": {
+        "title": "2026 Re-imagined: What if Arsenal won the Champions League final",
+        "url": "https://indianexpress.com/article/sports/football/arsenal-champions-league-final-psg-what-if-2026-re-imagined-11021427/",
+        "published_date": "2026-12-26"
+      }
+    },
+    {
+      "id": "3D",
+      "direction": "down",
+      "row": 3,
+      "col": 7,
+      "answer": "HARRY",
+      "clue": "First name of the wizard whose creator posted a Christmas Day rating on X after the HBO premiere.",
+      "topic": "entertainment",
+      "source": {
+        "title": "‘This time we did it right’: JK Rowling’s remark sparks backlash after Harry Potter premiere",
+        "url": "https://indianexpress.com/article/entertainment/hollywood/jk-rowling-remark-this-time-we-did-it-right-harry-potter-series-premiere-11021544/",
+        "published_date": "2026-12-26"
+      }
+    },
+    {
+      "id": "4D",
+      "direction": "down",
+      "row": 4,
+      "col": 1,
+      "answer": "NATRAJ",
+      "clue": "Surname of the swimmer who tapered eleven times in 2019 while chasing the national record.",
+      "topic": "sports",
+      "source": {
+        "title": "Why training 5 km for a 50m race in Jrs is an Indian Swimming problem",
+        "url": "https://indianexpress.com/article/sports/indian-swimming-overtraining-burnout-srihari-natraj-11021499/",
+        "published_date": "2026-12-26"
+      }
+    },
+    {
+      "id": "5A",
+      "direction": "across",
+      "row": 4,
+      "col": 3,
+      "answer": "MEGHANA",
+      "clue": "First name of the shooter who claimed a national 10m air-rifle title with her baby present on the range.",
+      "topic": "sports",
+      "source": {
+        "title": "Meghana Sajjanar won Asian bronze when 8 months pregnant. Now she’s a National champ 9 months after delivering babygirl",
+        "url": "https://indianexpress.com/article/sports/meghana-sajjanar-national-air-rifle-title-pregnant-comeback-11022102/",
+        "published_date": "2026-12-26"
+      }
+    },
+    {
+      "id": "6D",
+      "direction": "down",
+      "row": 4,
+      "col": 9,
+      "answer": "AKHIL",
+      "clue": "First name of the actor who said he might not have accepted a Rs 330 crore Malayalam blockbuster.",
+      "topic": "entertainment",
+      "source": {
+        "title": "Akhil Akkineni faces backlash over saying he’d turn down Rs 332 cr hit Bethlehem Kudumba Unit",
+        "url": "https://indianexpress.com/article/entertainment/telugu/akhil-akkineni-faces-backlash-says-hed-turn-down-bethlehem-kudumba-unit-11021820/",
+        "published_date": "2026-12-26"
+      }
+    },
+    {
+      "id": "7A",
+      "direction": "across",
+      "row": 7,
+      "col": 1,
+      "answer": "RAILWAY",
+      "clue": "Legal framework for high-speed rail expansion in the 2026 amendment bill",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Bullet train operations, linen theft penalty: Railways to change 37-year-old law",
+        "url": "https://indianexpress.com/article/business/bullet-train-operations-linen-theft-penalty-railways-to-change-37-year-old-law-11021214/",
+        "published_date": "2026-12-26"
+      }
+    },
+    {
+      "id": "8A",
+      "direction": "across",
+      "row": 9,
+      "col": 1,
+      "answer": "JANHVI",
+      "clue": "Surname Kapoor's Christmas with boyfriend Shikhar Pahariya",
+      "topic": "entertainment",
+      "source": {
+        "title": "Janhvi’s Christmas wish disappoints boyfriend Shikhar; Katrina celebrates with sister Isabelle",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/christmas-2026-janhvi-kapoor-shikhar-pahariya-katrina-kaif-samantha-ruth-prabhu-kartik-aaryan-11021716/",
+        "published_date": "2026-12-26"
+      }
+    }
+  ],
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "2D",
+          "guess": "ARSENAL"
+        },
+        {
+          "word": "5A",
+          "guess": "MEGHANA"
+        },
+        {
+          "word": "1A",
+          "guess": "LADAKH"
+        },
+        {
+          "word": "4D",
+          "guess": "NATRAJ"
+        },
+        {
+          "word": "8A",
+          "guess": "JANHVI"
+        },
+        {
+          "word": "7A",
+          "guess": "RAILWAY"
+        },
+        {
+          "word": "3D",
+          "guess": ""
+        },
+        {
+          "word": "6D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 6
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "1A",
+          "guess": "LADAKH"
+        },
+        {
+          "word": "2D",
+          "guess": "ARSENAL"
+        },
+        {
+          "word": "3D",
+          "guess": "HARRY"
+        },
+        {
+          "word": "6D",
+          "guess": "AKHIL"
+        },
+        {
+          "word": "8A",
+          "guess": "KAPOOR"
+        },
+        {
+          "word": "4D",
+          "guess": ""
+        },
+        {
+          "word": "7A",
+          "guess": ""
+        },
+        {
+          "word": "5A",
+          "guess": ""
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 4
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "1A",
+          "guess": "LADAKH"
+        },
+        {
+          "word": "2D",
+          "guess": "ARSENAL"
+        },
+        {
+          "word": "3D",
+          "guess": "HARRY"
+        },
+        {
+          "word": "8A",
+          "guess": ""
+        },
+        {
+          "word": "4D",
+          "guess": ""
+        },
+        {
+          "word": "6D",
+          "guess": ""
+        },
+        {
+          "word": "5A",
+          "guess": ""
+        },
+        {
+          "word": "7A",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 3
+    }
+  ]
+}

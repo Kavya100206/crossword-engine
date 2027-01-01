@@ -1,6 +1,10 @@
 {
   "baseline": {
-    "calls_per_day": 25,
-    "tokens_per_day": 39961
+    "calls_per_day": 19,
+    "tokens_per_day": 25086
+  },
+  "run-dev": {
+    "calls_per_day": 15,
+    "tokens_per_day": 21502
   }
 }

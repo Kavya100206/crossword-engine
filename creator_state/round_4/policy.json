@@ -1,0 +1,10 @@
+{
+  "band": [
+    5,
+    6
+  ],
+  "mc_runs": 500,
+  "notes": "Round-0 design guesses (strength=4, indirect=direct-0.20).",
+  "reserve_count": 4,
+  "target": 5.5
+}

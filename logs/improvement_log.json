@@ -1,0 +1,540 @@
+[
+  {
+    "round": 1,
+    "news_date": "2026-12-25",
+    "puzzle_id": "dev-1",
+    "solves": {
+      "sports_fan": 5,
+      "entertainment_fan": 6,
+      "current_affairs_fan": 5
+    },
+    "gave_up": {
+      "sports_fan": false,
+      "entertainment_fan": false,
+      "current_affairs_fan": false
+    },
+    "total_dist_to_target": 1.5,
+    "personas_in_band": 3,
+    "predicted": {
+      "sports_fan": 5.55,
+      "entertainment_fan": 5.5,
+      "current_affairs_fan": 5.628
+    },
+    "calibration_error": {
+      "sports_fan": -0.55,
+      "entertainment_fan": 0.5,
+      "current_affairs_fan": -0.628
+    },
+    "censored_count": 0,
+    "cell_deltas": {
+      "other|B|direct": {
+        "before": 0.45,
+        "after": 0.45,
+        "delta": 0.0,
+        "obs_added": 0,
+        "total_obs": 0
+      },
+      "other|B|indirect": {
+        "before": 0.25,
+        "after": 0.25,
+        "delta": 0.0,
+        "obs_added": 0,
+        "total_obs": 0
+      },
+      "other|H|direct": {
+        "before": 0.7,
+        "after": 0.6,
+        "delta": -0.1,
+        "obs_added": 14,
+        "total_obs": 14
+      },
+      "other|H|indirect": {
+        "before": 0.5,
+        "after": 0.6667,
+        "delta": 0.1667,
+        "obs_added": 2,
+        "total_obs": 2
+      },
+      "own|B|direct": {
+        "before": 0.7,
+        "after": 0.7,
+        "delta": 0.0,
+        "obs_added": 0,
+        "total_obs": 0
+      },
+      "own|B|indirect": {
+        "before": 0.5,
+        "after": 0.5,
+        "delta": 0.0,
+        "obs_added": 0,
+        "total_obs": 0
+      },
+      "own|H|direct": {
+        "before": 0.85,
+        "after": 0.7636,
+        "delta": -0.0864,
+        "obs_added": 7,
+        "total_obs": 7
+      },
+      "own|H|indirect": {
+        "before": 0.65,
+        "after": 0.72,
+        "delta": 0.07,
+        "obs_added": 1,
+        "total_obs": 1
+      }
+    },
+    "change_summary": "After sports_fan 5/8 (in band), entertainment_fan 6/8 (in band), current_affairs_fan 5/8 (in band): Largest shift: other|H|indirect moved up (0.50 -> 0.67, n=+2/2); 4 cells updated, 0 censored.",
+    "composition": {
+      "topics": {
+        "current_affairs": 3,
+        "entertainment": 2,
+        "sports": 3
+      },
+      "tiers": {
+        "H": 8
+      },
+      "styles": {
+        "direct": 7,
+        "indirect": 1
+      }
+    },
+    "judge_loops": 3,
+    "judge_rejections": 7,
+    "player_fingerprint": "31ad13583b3673531b0f7b96cf075fe28607bde13e544ada24567fde75b18d46",
+    "code_commit": "6522e07",
+    "live_calls": 0,
+    "total_tokens": 0
+  },
+  {
+    "round": 2,
+    "news_date": "2026-12-26",
+    "puzzle_id": "dev-2",
+    "solves": {
+      "sports_fan": 6,
+      "entertainment_fan": 4,
+      "current_affairs_fan": 3
+    },
+    "gave_up": {
+      "sports_fan": false,
+      "entertainment_fan": true,
+      "current_affairs_fan": false
+    },
+    "total_dist_to_target": 4.5,
+    "personas_in_band": 1,
+    "predicted": {
+      "sports_fan": 4.848,
+      "entertainment_fan": 4.952,
+      "current_affairs_fan": 4.878
+    },
+    "calibration_error": {
+      "sports_fan": 1.152,
+      "entertainment_fan": -0.952,
+      "current_affairs_fan": -1.878
+    },
+    "censored_count": 0,
+    "cell_deltas": {
+      "other|B|direct": {
+        "before": 0.45,
+        "after": 0.3,
+        "delta": -0.15,
+        "obs_added": 2,
+        "total_obs": 2
+      },
+      "other|B|indirect": {
+        "before": 0.25,
+        "after": 0.3333,
+        "delta": 0.0833,
+        "obs_added": 2,
+        "total_obs": 2
+      },
+      "other|H|direct": {
+        "before": 0.6,
+        "after": 0.6167,
+        "delta": 0.0167,
+        "obs_added": 6,
+        "total_obs": 20
+      },
+      "other|H|indirect": {
+        "before": 0.6667,
+        "after": 0.5,
+        "delta": -0.1667,
+        "obs_added": 6,
+        "total_obs": 8
+      },
+      "own|B|direct": {
+        "before": 0.7,
+        "after": 0.76,
+        "delta": 0.06,
+        "obs_added": 1,
+        "total_obs": 1
+      },
+      "own|B|indirect": {
+        "before": 0.5,
+        "after": 0.4,
+        "delta": -0.1,
+        "obs_added": 1,
+        "total_obs": 1
+      },
+      "own|H|direct": {
+        "before": 0.7636,
+        "after": 0.7429,
+        "delta": -0.0208,
+        "obs_added": 3,
+        "total_obs": 10
+      },
+      "own|H|indirect": {
+        "before": 0.72,
+        "after": 0.825,
+        "delta": 0.105,
+        "obs_added": 3,
+        "total_obs": 4
+      }
+    },
+    "change_summary": "After sports_fan 6/8 (in band), entertainment_fan 4/8 (too hard), current_affairs_fan 3/8 (too hard): Largest shift: other|H|indirect moved down (0.67 -> 0.50, n=+6/8); 8 cells updated, 0 censored. Mix vs prior round: tier-B 0->2, indirect 1->4.",
+    "composition": {
+      "topics": {
+        "current_affairs": 2,
+        "entertainment": 3,
+        "sports": 3
+      },
+      "tiers": {
+        "B": 2,
+        "H": 6
+      },
+      "styles": {
+        "direct": 4,
+        "indirect": 4
+      }
+    },
+    "judge_loops": 1,
+    "judge_rejections": 0,
+    "player_fingerprint": "31ad13583b3673531b0f7b96cf075fe28607bde13e544ada24567fde75b18d46",
+    "code_commit": "6522e07",
+    "live_calls": 17,
+    "total_tokens": 19109
+  },
+  {
+    "round": 3,
+    "news_date": "2026-12-27",
+    "puzzle_id": "dev-3",
+    "solves": {
+      "sports_fan": 3,
+      "entertainment_fan": 2,
+      "current_affairs_fan": 2
+    },
+    "gave_up": {
+      "sports_fan": true,
+      "entertainment_fan": true,
+      "current_affairs_fan": true
+    },
+    "total_dist_to_target": 9.5,
+    "personas_in_band": 0,
+    "predicted": {
+      "sports_fan": 4.852,
+      "entertainment_fan": 4.534,
+      "current_affairs_fan": 4.902
+    },
+    "calibration_error": {
+      "sports_fan": -1.852,
+      "entertainment_fan": -2.534,
+      "current_affairs_fan": -2.902
+    },
+    "censored_count": 4,
+    "cell_deltas": {
+      "other|B|direct": {
+        "before": 0.3,
+        "after": 0.2571,
+        "delta": -0.0429,
+        "obs_added": 1,
+        "total_obs": 3
+      },
+      "other|B|indirect": {
+        "before": 0.3333,
+        "after": 0.25,
+        "delta": -0.0833,
+        "obs_added": 2,
+        "total_obs": 4
+      },
+      "other|H|direct": {
+        "before": 0.6167,
+        "after": 0.48,
+        "delta": -0.1367,
+        "obs_added": 11,
+        "total_obs": 31
+      },
+      "other|H|indirect": {
+        "before": 0.5,
+        "after": 0.5,
+        "delta": 0.0,
+        "obs_added": 0,
+        "total_obs": 8
+      },
+      "own|B|direct": {
+        "before": 0.76,
+        "after": 0.6333,
+        "delta": -0.1267,
+        "obs_added": 1,
+        "total_obs": 2
+      },
+      "own|B|indirect": {
+        "before": 0.4,
+        "after": 0.4,
+        "delta": 0.0,
+        "obs_added": 0,
+        "total_obs": 1
+      },
+      "own|H|direct": {
+        "before": 0.7429,
+        "after": 0.8105,
+        "delta": 0.0677,
+        "obs_added": 5,
+        "total_obs": 15
+      },
+      "own|H|indirect": {
+        "before": 0.825,
+        "after": 0.825,
+        "delta": 0.0,
+        "obs_added": 0,
+        "total_obs": 4
+      }
+    },
+    "change_summary": "After sports_fan 3/8 (too hard), entertainment_fan 2/8 (too hard), current_affairs_fan 2/8 (too hard): Largest shift: other|H|direct moved down (0.62 -> 0.48, n=+11/31); 5 cells updated, 4 censored. Mix vs prior round: tier-B 2->2, indirect 4->1.",
+    "composition": {
+      "topics": {
+        "current_affairs": 2,
+        "entertainment": 3,
+        "sports": 3
+      },
+      "tiers": {
+        "B": 2,
+        "H": 6
+      },
+      "styles": {
+        "direct": 7,
+        "indirect": 1
+      }
+    },
+    "judge_loops": 3,
+    "judge_rejections": 7,
+    "player_fingerprint": "31ad13583b3673531b0f7b96cf075fe28607bde13e544ada24567fde75b18d46",
+    "code_commit": "6522e07",
+    "live_calls": 17,
+    "total_tokens": 23594
+  },
+  {
+    "round": 4,
+    "news_date": "2026-12-28",
+    "puzzle_id": "dev-4",
+    "solves": {
+      "sports_fan": 6,
+      "entertainment_fan": 5,
+      "current_affairs_fan": 6
+    },
+    "gave_up": {
+      "sports_fan": false,
+      "entertainment_fan": false,
+      "current_affairs_fan": false
+    },
+    "total_dist_to_target": 1.5,
+    "personas_in_band": 3,
+    "predicted": {
+      "sports_fan": 4.724,
+      "entertainment_fan": 4.782,
+      "current_affairs_fan": 4.57
+    },
+    "calibration_error": {
+      "sports_fan": 1.276,
+      "entertainment_fan": 0.218,
+      "current_affairs_fan": 1.43
+    },
+    "censored_count": 0,
+    "cell_deltas": {
+      "other|B|direct": {
+        "before": 0.2571,
+        "after": 0.2571,
+        "delta": 0.0,
+        "obs_added": 0,
+        "total_obs": 3
+      },
+      "other|B|indirect": {
+        "before": 0.25,
+        "after": 0.25,
+        "delta": 0.0,
+        "obs_added": 0,
+        "total_obs": 4
+      },
+      "other|H|direct": {
+        "before": 0.48,
+        "after": 0.5511,
+        "delta": 0.0711,
+        "obs_added": 10,
+        "total_obs": 41
+      },
+      "other|H|indirect": {
+        "before": 0.5,
+        "after": 0.5556,
+        "delta": 0.0556,
+        "obs_added": 6,
+        "total_obs": 14
+      },
+      "own|B|direct": {
+        "before": 0.6333,
+        "after": 0.6333,
+        "delta": 0.0,
+        "obs_added": 0,
+        "total_obs": 2
+      },
+      "own|B|indirect": {
+        "before": 0.4,
+        "after": 0.4,
+        "delta": 0.0,
+        "obs_added": 0,
+        "total_obs": 1
+      },
+      "own|H|direct": {
+        "before": 0.8105,
+        "after": 0.7667,
+        "delta": -0.0439,
+        "obs_added": 5,
+        "total_obs": 20
+      },
+      "own|H|indirect": {
+        "before": 0.825,
+        "after": 0.7818,
+        "delta": -0.0432,
+        "obs_added": 3,
+        "total_obs": 7
+      }
+    },
+    "change_summary": "After sports_fan 6/8 (in band), entertainment_fan 5/8 (in band), current_affairs_fan 6/8 (in band): Largest shift: other|H|direct moved up (0.48 -> 0.55, n=+10/41); 4 cells updated, 0 censored. Mix vs prior round: tier-B 2->0, indirect 1->3.",
+    "composition": {
+      "topics": {
+        "current_affairs": 2,
+        "entertainment": 3,
+        "sports": 3
+      },
+      "tiers": {
+        "H": 8
+      },
+      "styles": {
+        "direct": 5,
+        "indirect": 3
+      }
+    },
+    "judge_loops": 6,
+    "judge_rejections": 20,
+    "player_fingerprint": "31ad13583b3673531b0f7b96cf075fe28607bde13e544ada24567fde75b18d46",
+    "code_commit": "6522e07",
+    "live_calls": 16,
+    "total_tokens": 10926
+  },
+  {
+    "round": 5,
+    "news_date": "2026-12-29",
+    "puzzle_id": "dev-5",
+    "solves": {
+      "sports_fan": 3,
+      "entertainment_fan": 4,
+      "current_affairs_fan": 4
+    },
+    "gave_up": {
+      "sports_fan": true,
+      "entertainment_fan": false,
+      "current_affairs_fan": false
+    },
+    "total_dist_to_target": 5.5,
+    "personas_in_band": 0,
+    "predicted": {
+      "sports_fan": 4.426,
+      "entertainment_fan": 4.634,
+      "current_affairs_fan": 4.522
+    },
+    "calibration_error": {
+      "sports_fan": -1.426,
+      "entertainment_fan": -0.634,
+      "current_affairs_fan": -0.522
+    },
+    "censored_count": 0,
+    "cell_deltas": {
+      "other|B|direct": {
+        "before": 0.2571,
+        "after": 0.1636,
+        "delta": -0.0935,
+        "obs_added": 4,
+        "total_obs": 7
+      },
+      "other|B|indirect": {
+        "before": 0.25,
+        "after": 0.25,
+        "delta": 0.0,
+        "obs_added": 0,
+        "total_obs": 4
+      },
+      "other|H|direct": {
+        "before": 0.5511,
+        "after": 0.5277,
+        "delta": -0.0235,
+        "obs_added": 2,
+        "total_obs": 43
+      },
+      "other|H|indirect": {
+        "before": 0.5556,
+        "after": 0.5357,
+        "delta": -0.0198,
+        "obs_added": 10,
+        "total_obs": 24
+      },
+      "own|B|direct": {
+        "before": 0.6333,
+        "after": 0.725,
+        "delta": 0.0917,
+        "obs_added": 2,
+        "total_obs": 4
+      },
+      "own|B|indirect": {
+        "before": 0.4,
+        "after": 0.4,
+        "delta": 0.0,
+        "obs_added": 0,
+        "total_obs": 1
+      },
+      "own|H|direct": {
+        "before": 0.7667,
+        "after": 0.736,
+        "delta": -0.0307,
+        "obs_added": 1,
+        "total_obs": 21
+      },
+      "own|H|indirect": {
+        "before": 0.7818,
+        "after": 0.7875,
+        "delta": 0.0057,
+        "obs_added": 5,
+        "total_obs": 12
+      }
+    },
+    "change_summary": "After sports_fan 3/8 (too hard), entertainment_fan 4/8 (too hard), current_affairs_fan 4/8 (too hard): Largest shift: other|B|direct moved down (0.26 -> 0.16, n=+4/7); 6 cells updated, 0 censored. Mix vs prior round: tier-B 0->2, indirect 3->5.",
+    "composition": {
+      "topics": {
+        "current_affairs": 2,
+        "entertainment": 3,
+        "sports": 3
+      },
+      "tiers": {
+        "B": 2,
+        "H": 6
+      },
+      "styles": {
+        "direct": 3,
+        "indirect": 5
+      }
+    },
+    "judge_loops": 6,
+    "judge_rejections": 16,
+    "player_fingerprint": "31ad13583b3673531b0f7b96cf075fe28607bde13e544ada24567fde75b18d46",
+    "code_commit": "6522e07",
+    "live_calls": 29,
+    "total_tokens": 53885
+  }
+]

@@ -1,0 +1,47 @@
+{
+  "cells": {
+    "other|B|direct": {
+      "alpha": 1.8,
+      "beta": 5.2
+    },
+    "other|B|indirect": {
+      "alpha": 2.0,
+      "beta": 6.0
+    },
+    "other|H|direct": {
+      "alpha": 24.8,
+      "beta": 20.2
+    },
+    "other|H|indirect": {
+      "alpha": 10.0,
+      "beta": 8.0
+    },
+    "own|B|direct": {
+      "alpha": 3.8,
+      "beta": 2.2
+    },
+    "own|B|indirect": {
+      "alpha": 2.0,
+      "beta": 3.0
+    },
+    "own|H|direct": {
+      "alpha": 18.4,
+      "beta": 5.6
+    },
+    "own|H|indirect": {
+      "alpha": 8.6,
+      "beta": 2.4
+    }
+  },
+  "obs_counts": {
+    "other|B|direct": 3,
+    "other|B|indirect": 4,
+    "other|H|direct": 41,
+    "other|H|indirect": 14,
+    "own|B|direct": 2,
+    "own|B|indirect": 1,
+    "own|H|direct": 20,
+    "own|H|indirect": 7
+  },
+  "version": 4
+}

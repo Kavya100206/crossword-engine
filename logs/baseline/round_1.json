@@ -1,0 +1,248 @@
+{
+  "puzzle_id": "base-1",
+  "news_date": "2026-12-25",
+  "grid": [
+    "#SPORTS##",
+    "#H###R#S#",
+    "#A###I#H#",
+    "#H#KABRA#",
+    "##A##E#R#",
+    "##Q#G##M#",
+    "SHIVOHAAM",
+    "####A####",
+    "#########"
+  ],
+  "words": [
+    {
+      "id": "1A",
+      "direction": "across",
+      "row": 1,
+      "col": 2,
+      "answer": "SPORTS",
+      "clue": "term describing fast-paced activity where timing is crucial for photography",
+      "topic": "sports",
+      "source": {
+        "title": "The 26 best sports photos of 2026 - and the stories behind them",
+        "url": "https://www.bbc.co.uk/sport/articles/cq0k667pn4lmo?at_medium=RSS&at_campaign=rss",
+        "published_date": "2026-12-25"
+      }
+    },
+    {
+      "id": "1D",
+      "direction": "down",
+      "row": 1,
+      "col": 2,
+      "answer": "SHAH",
+      "clue": "Surname of veteran actor who said he'd kick the guy out of his house over a film role",
+      "topic": "entertainment",
+      "source": {
+        "title": "Naseeruddin Shah hits back at Karan Johar: ‘Should I react to a wag’s garbled semantics?’",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/naseeruddin-shah-hits-back-at-karan-johar-over-dhurandhar-row-11020994/",
+        "published_date": "2026-12-25"
+      }
+    },
+    {
+      "id": "2D",
+      "direction": "down",
+      "row": 1,
+      "col": 6,
+      "answer": "TRIBE",
+      "clue": "Surname of England batter ruled out after emergency eye surgery.",
+      "topic": "sports",
+      "source": {
+        "title": "Why is England’s breakout Test debutant Asa Tribe out of the South Africa series?",
+        "url": "https://indianexpress.com/article/sports/cricket/asa-tribe-ruled-out-south-africa-test-series-emergency-eye-surgery-11021052/",
+        "published_date": "2026-12-25"
+      }
+    },
+    {
+      "id": "3D",
+      "direction": "down",
+      "row": 2,
+      "col": 8,
+      "answer": "SHARMA",
+      "clue": "surname of the former cricketer who praised Gaikwad's selection",
+      "topic": "sports",
+      "source": {
+        "title": "‘Has to play with some authority to validate his selection’: Mohit Sharma on Ruturaj Gaikwad",
+        "url": "https://indianexpress.com/article/sports/cricket/mohit-sharma-backs-ruturaj-gaikwad-selection-india-vs-zimbabwe-odi-squad-11020492/",
+        "published_date": "2026-12-25"
+      }
+    },
+    {
+      "id": "4A",
+      "direction": "across",
+      "row": 4,
+      "col": 4,
+      "answer": "KABRA",
+      "clue": "surname of the 3,000-pound tusker tracked over five hours",
+      "topic": "current_affairs",
+      "source": {
+        "title": "A radio collar, 17 deaths and two rescue operations: Chhattisgarh’s hunt for rogue tusker Kabra Kaan",
+        "url": "https://indianexpress.com/article/india/kabra-kaan-elephant-chhattisgarh-captured-11020968/",
+        "published_date": "2026-12-25"
+      }
+    },
+    {
+      "id": "5D",
+      "direction": "down",
+      "row": 5,
+      "col": 3,
+      "answer": "AQI",
+      "clue": "Air quality figure reached 359 at around 8 am.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Delhi sees dense fog on Christmas, AQI in ‘very poor’ category; 44 trains delayed",
+        "url": "https://indianexpress.com/article/india/delhi-christmas-yellow-fog-alert-44-trains-delayed-amritsar-flights-cancelled-aqi-357-11020495/",
+        "published_date": "2026-12-25"
+      }
+    },
+    {
+      "id": "6D",
+      "direction": "down",
+      "row": 6,
+      "col": 5,
+      "answer": "GOA",
+      "clue": "State where the accused was detained before handover to Tamil Nadu",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Coimbatore woman’s beheading: Accused picked up while wandering through Goa market",
+        "url": "https://indianexpress.com/article/india/coimbatore-murder-accused-detained-goa-tvk-law-order-row-11021025/",
+        "published_date": "2026-12-25"
+      }
+    },
+    {
+      "id": "7A",
+      "direction": "across",
+      "row": 7,
+      "col": 1,
+      "answer": "SHIVOHAAM",
+      "clue": "actor playing a construction worker in King",
+      "topic": "entertainment",
+      "source": {
+        "title": "From Kal Ho Naa Ho’s DJ Frankie to Suhana Khan’s King co-star: Shivohaam grabs attention again",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/shivohaam-kal-ho-naa-ho-dj-frankie-suhana-khan-king-co-star-grabs-attention-11020581/",
+        "published_date": "2026-12-25"
+      }
+    }
+  ],
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "2D",
+          "guess": "TRIBE"
+        },
+        {
+          "word": "3D",
+          "guess": "SHARMA"
+        },
+        {
+          "word": "4A",
+          "guess": "KABRA"
+        },
+        {
+          "word": "6D",
+          "guess": "GOA"
+        },
+        {
+          "word": "1A",
+          "guess": ""
+        },
+        {
+          "word": "5D",
+          "guess": "AQI"
+        },
+        {
+          "word": "7A",
+          "guess": ""
+        },
+        {
+          "word": "1D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 5
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "1D",
+          "guess": "BEDI"
+        },
+        {
+          "word": "2D",
+          "guess": "TRIBE"
+        },
+        {
+          "word": "3D",
+          "guess": "SHARMA"
+        },
+        {
+          "word": "7A",
+          "guess": "SHIVOHAAM"
+        },
+        {
+          "word": "6D",
+          "guess": "GOA"
+        },
+        {
+          "word": "4A",
+          "guess": "KABRA"
+        },
+        {
+          "word": "5D",
+          "guess": "AQI"
+        },
+        {
+          "word": "1A",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 6
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "2D",
+          "guess": "TRIBE"
+        },
+        {
+          "word": "3D",
+          "guess": "SHARMA"
+        },
+        {
+          "word": "4A",
+          "guess": "KABRA"
+        },
+        {
+          "word": "5D",
+          "guess": "AQI"
+        },
+        {
+          "word": "6D",
+          "guess": "GOA"
+        },
+        {
+          "word": "7A",
+          "guess": ""
+        },
+        {
+          "word": "1A",
+          "guess": ""
+        },
+        {
+          "word": "1D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 5
+    }
+  ]
+}

@@ -1,0 +1,248 @@
+{
+  "puzzle_id": "base-4",
+  "news_date": "2026-12-28",
+  "grid": [
+    "#########",
+    "###B#B###",
+    "###M#A#W#",
+    "BAAWRI#A#",
+    "R#S##JOSE",
+    "O#T##U#I#",
+    "##A####M#",
+    "##N######",
+    "#SALMAN##"
+  ],
+  "words": [
+    {
+      "id": "1D",
+      "direction": "down",
+      "row": 2,
+      "col": 4,
+      "answer": "BMW",
+      "clue": "Mid-80s to mid-90s German sedan favored by South African spinners",
+      "topic": "current_affairs",
+      "source": {
+        "title": "‘Controlled chaos’: the South African spinners looking to take motorsport to new heights",
+        "url": "https://www.theguardian.com/world/2026/dec/28/south-africa-spinning-motorsport",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "2D",
+      "direction": "down",
+      "row": 2,
+      "col": 6,
+      "answer": "BAIJU",
+      "clue": "first name of the actor whose fans chant \"Matha, Pitha, Mamitha\"",
+      "topic": "entertainment",
+      "source": {
+        "title": "‘India’s biggest female superstar’ Mamitha Baiju Rs 55 cr shy of crossing Rs 1,000 cr in 2026",
+        "url": "https://indianexpress.com/article/entertainment/malayalam/mamitha-baiju-irandu-vaanam-box-office-rs-1000-crore-2026-milestone-11024068/",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "3D",
+      "direction": "down",
+      "row": 3,
+      "col": 8,
+      "answer": "WASIM",
+      "clue": "first name of the Pakistan cricket legend who said fans avoid India-Pakistan matches",
+      "topic": "sports",
+      "source": {
+        "title": "Wasim Akram: ‘Pakistan fans don’t watch India games anymore, it ruins their mood’",
+        "url": "https://indianexpress.com/article/sports/cricket/wasim-akram-pakistan-fans-dont-watch-india-ruins-mood-11024488/",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "4A",
+      "direction": "across",
+      "row": 4,
+      "col": 1,
+      "answer": "BAAWRI",
+      "clue": "Prime Video murder mystery starring Taapsee Pannu and Sakshi Tanwar",
+      "topic": "entertainment",
+      "source": {
+        "title": "Baawri trailer: Saas-bahu Sakshi Tanwar, Taapsee Pannu are on trail of a serial killer",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/baawri-trailer-saas-bahu-sakshi-tanwar-taapsee-pannu-are-on-trail-of-a-serial-killer-11023817/",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "4D",
+      "direction": "down",
+      "row": 4,
+      "col": 1,
+      "answer": "BRO",
+      "clue": "Indian agency that cleared snow-blocked road in Sonamarg",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Relief for tourists in Sonamarg as snowfall lets up after 3 days; evacuation gathers pace",
+        "url": "https://indianexpress.com/article/india/major-challenge-omar-abdullah-on-sonamarg-snow-clearance-as-fuel-shortage-hits-rescue-scores-of-tourists-stranded-11024526/",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "5D",
+      "direction": "down",
+      "row": 4,
+      "col": 3,
+      "answer": "ASTANA",
+      "clue": "Kazakh capital awarded 2030 Chess Olympiad",
+      "topic": "sports",
+      "source": {
+        "title": "Kazakhstan’s capital Astana announced as 2030 Chess Olympiad host",
+        "url": "https://indianexpress.com/article/sports/chess/2030-chess-olympiad-host-announced-kazakhstan-astana-11024315/",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "6A",
+      "direction": "across",
+      "row": 5,
+      "col": 6,
+      "answer": "JOSE",
+      "clue": "first name of Karnataka batsman who logged five centuries in six matches",
+      "topic": "sports",
+      "source": {
+        "title": "Nikin Jose: five Vijay Hazare hundreds, no celebrations",
+        "url": "https://indianexpress.com/article/sports/cricket/nikin-jose-interview-five-vijay-hazare-hundreds-no-celebration-11024464/",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "7A",
+      "direction": "across",
+      "row": 9,
+      "col": 2,
+      "answer": "SALMAN",
+      "clue": "first name of the Bollywood superstar whose film Maatrubhumi earned under Rs 60 crore",
+      "topic": "entertainment",
+      "source": {
+        "title": "Apoorva Lakhia reacts to Salman Khan-starrer Maatrubhumi’s dismal Rs 55 crore box office haul",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/apoorva-lakhia-reacts-to-rs-55-crore-bombing-of-salman-khan-film-maatrubhumi-11024376/",
+        "published_date": "2026-12-28"
+      }
+    }
+  ],
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "5D",
+          "guess": "ASTANA"
+        },
+        {
+          "word": "3D",
+          "guess": "WASIM"
+        },
+        {
+          "word": "7A",
+          "guess": "SALMAN"
+        },
+        {
+          "word": "2D",
+          "guess": "MAMIT"
+        },
+        {
+          "word": "4A",
+          "guess": ""
+        },
+        {
+          "word": "1D",
+          "guess": "BMW"
+        },
+        {
+          "word": "6A",
+          "guess": "YASH"
+        },
+        {
+          "word": "4D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 4
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "4A",
+          "guess": ""
+        },
+        {
+          "word": "5D",
+          "guess": "ASTANA"
+        },
+        {
+          "word": "7A",
+          "guess": "SALMAN"
+        },
+        {
+          "word": "1D",
+          "guess": "BMW"
+        },
+        {
+          "word": "3D",
+          "guess": "WASIM"
+        },
+        {
+          "word": "2D",
+          "guess": "MAMIT"
+        },
+        {
+          "word": "4D",
+          "guess": "NIA"
+        },
+        {
+          "word": "6A",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 4
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "1D",
+          "guess": "BMW"
+        },
+        {
+          "word": "3D",
+          "guess": "WASIM"
+        },
+        {
+          "word": "5D",
+          "guess": "ASTANA"
+        },
+        {
+          "word": "7A",
+          "guess": "SALMAN"
+        },
+        {
+          "word": "2D",
+          "guess": "MAMIT"
+        },
+        {
+          "word": "4D",
+          "guess": ""
+        },
+        {
+          "word": "4A",
+          "guess": ""
+        },
+        {
+          "word": "6A",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 4
+    }
+  ]
+}

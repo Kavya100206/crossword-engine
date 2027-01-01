@@ -1,0 +1,244 @@
+{
+  "puzzle_id": "base-5",
+  "news_date": "2026-12-29",
+  "grid": [
+    "#BAINS###",
+    "J####E###",
+    "U####A###",
+    "BJP##S#H#",
+    "I#O##O#A#",
+    "L#TRENDS#",
+    "E#T####I#",
+    "E#E####N#",
+    "##R#WADA#"
+  ],
+  "words": [
+    {
+      "id": "1A",
+      "direction": "across",
+      "row": 1,
+      "col": 2,
+      "answer": "BAINS",
+      "clue": "Surname of the Indian middle-distance runner selected for WWE tryouts",
+      "topic": "sports",
+      "source": {
+        "title": "Who is Harmilan Bains, double Asian Games medallist, selected for WWE tryouts",
+        "url": "https://indianexpress.com/article/sports/harmilan-bains-double-asian-games-medallist-profile-wwe-tryouts-11025663/",
+        "published_date": "2026-12-29"
+      }
+    },
+    {
+      "id": "2D",
+      "direction": "down",
+      "row": 1,
+      "col": 6,
+      "answer": "SEASON",
+      "clue": "Mid-campaign point when clubs hunt for a prolific striker in January.",
+      "topic": "sports",
+      "source": {
+        "title": "The potential striker signings that could save a club's season",
+        "url": "https://www.bbc.co.uk/sport/football/articles/cq9vvm2yjp9yo?at_medium=RSS&at_campaign=rss",
+        "published_date": "2026-12-29"
+      }
+    },
+    {
+      "id": "3D",
+      "direction": "down",
+      "row": 2,
+      "col": 1,
+      "answer": "JUBILEE",
+      "clue": "film debut the actor erased from his résumé after his 1989 Hamlet role",
+      "topic": "entertainment",
+      "source": {
+        "title": "Elsinore’s invented reconciliation between Ian Charleson and Derek Jarman is an abuse of artistic licence",
+        "url": "https://www.theguardian.com/film/2026/dec/29/elsinore-biopics-derek-jarman-hiv",
+        "published_date": "2026-12-29"
+      }
+    },
+    {
+      "id": "4A",
+      "direction": "across",
+      "row": 4,
+      "col": 1,
+      "answer": "BJP",
+      "clue": "Party accused of ruining tribal communities alongside the RSS.",
+      "topic": "current_affairs",
+      "source": {
+        "title": "‘My community ruined’: Kharge blames BJP, RSS, V-P cites Razakars",
+        "url": "https://indianexpress.com/article/india/mallikarjun-kharge-rss-bjp-ruined-adivasis-vanvasi-row-rajya-sabha-11025518/",
+        "published_date": "2026-12-29"
+      }
+    },
+    {
+      "id": "5D",
+      "direction": "down",
+      "row": 4,
+      "col": 3,
+      "answer": "POTTER",
+      "clue": "first name Harry, wizard series draws 46.8 million viewers after Christmas release.",
+      "topic": "entertainment",
+      "source": {
+        "title": "Harry Potter series reaches 46.8m global viewers, Skydance says",
+        "url": "https://www.bbc.co.uk/news/articles/cqvggpd4z5dvo?at_medium=RSS&at_campaign=rss",
+        "published_date": "2026-12-29"
+      }
+    },
+    {
+      "id": "6D",
+      "direction": "down",
+      "row": 4,
+      "col": 8,
+      "answer": "HASINA",
+      "clue": "first name of the ousted Prime Minister who attempted to cross the Benapole-Petrapole border",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Day after Hasina tried to enter Bangladesh, Dhaka summons Indian High Commissioner",
+        "url": "https://indianexpress.com/article/india/bangladesh-summons-indian-high-commissioner-over-sheikh-hasinas-failed-border-crossing-attempt-11025156/",
+        "published_date": "2026-12-29"
+      }
+    },
+    {
+      "id": "7A",
+      "direction": "across",
+      "row": 6,
+      "col": 3,
+      "answer": "TRENDS",
+      "clue": "Word for the biggest viral phenomena of 2026 mentioned in the Twixmas piece",
+      "topic": "entertainment",
+      "source": {
+        "title": "How life changed for the people behind some of 2026's biggest online trends",
+        "url": "https://www.bbc.co.uk/news/articles/cm3wg23glz7do?at_medium=RSS&at_campaign=rss",
+        "published_date": "2026-12-29"
+      }
+    },
+    {
+      "id": "8A",
+      "direction": "across",
+      "row": 9,
+      "col": 5,
+      "answer": "WADA",
+      "clue": "World Anti-Doping Agency code alignment mentioned by the Union Sports Minister in the amendment bill.",
+      "topic": "sports",
+      "source": {
+        "title": "Amended anti-doping law criminalises supply of banned drugs, not athletes: Mansukh Mandaviya",
+        "url": "https://www.thehindu.com/news/national/amended-anti-doping-law-criminalises-supply-of-banned-drugs-not-athletes-mansukh-mandaviya/article71869377.ece",
+        "published_date": "2026-12-29"
+      }
+    }
+  ],
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "1A",
+          "guess": "BAINS"
+        },
+        {
+          "word": "5D",
+          "guess": "POTTER"
+        },
+        {
+          "word": "8A",
+          "guess": "WADA"
+        },
+        {
+          "word": "4A",
+          "guess": "BJP"
+        },
+        {
+          "word": "7A",
+          "guess": ""
+        },
+        {
+          "word": "2D",
+          "guess": ""
+        },
+        {
+          "word": "3D",
+          "guess": ""
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 4
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "3D",
+          "guess": "JUBILEE"
+        },
+        {
+          "word": "1A",
+          "guess": "BAINS"
+        },
+        {
+          "word": "4A",
+          "guess": "BJP"
+        },
+        {
+          "word": "5D",
+          "guess": "POTTER"
+        },
+        {
+          "word": "7A",
+          "guess": "TRENDS"
+        },
+        {
+          "word": "2D",
+          "guess": "SEASON"
+        },
+        {
+          "word": "8A",
+          "guess": "WADA"
+        },
+        {
+          "word": "6D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 7
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "5D",
+          "guess": "POTTER"
+        },
+        {
+          "word": "1A",
+          "guess": "BAINS"
+        },
+        {
+          "word": "4A",
+          "guess": "BJP"
+        },
+        {
+          "word": "6D",
+          "guess": "SHEIKH"
+        },
+        {
+          "word": "8A",
+          "guess": "WADA"
+        },
+        {
+          "word": "7A",
+          "guess": ""
+        },
+        {
+          "word": "2D",
+          "guess": ""
+        },
+        {
+          "word": "3D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 4
+    }
+  ]
+}

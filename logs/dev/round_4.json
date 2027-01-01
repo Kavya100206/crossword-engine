@@ -1,0 +1,248 @@
+{
+  "puzzle_id": "dev-4",
+  "news_date": "2026-12-28",
+  "grid": [
+    "#T######P",
+    "#R#S#IYER",
+    "KAPIL###E",
+    "#L#Y##B#M",
+    "##VANVASI",
+    "###D##A#E",
+    "######W#R",
+    "######R##",
+    "###SHEIKH"
+  ],
+  "words": [
+    {
+      "id": "1D",
+      "direction": "down",
+      "row": 1,
+      "col": 2,
+      "answer": "TRAL",
+      "clue": "first name of the operation featured in the trailer starring Jayasurya",
+      "topic": "entertainment",
+      "source": {
+        "title": "‘Operation Tral’ trailer: Jayasurya and Ritika Singh raise the stakes in investigative action thriller",
+        "url": "https://www.thehindu.com/entertainment/movies/operation-tral-the-investigative-action-thriller-jayasurya-and-ritika-singh-ratheesh-vega/article71864442.ece",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "2D",
+      "direction": "down",
+      "row": 1,
+      "col": 9,
+      "answer": "PREMIER",
+      "clue": "League described as less balanced than before in recent analysis",
+      "topic": "sports",
+      "source": {
+        "title": "Why does the Premier League season so far feel like a mess? | Jonathan Wilson",
+        "url": "https://www.theguardian.com/football/2026/dec/28/why-does-the-premier-league-season-feel-like-a-mess",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "3D",
+      "direction": "down",
+      "row": 2,
+      "col": 4,
+      "answer": "SIYAD",
+      "clue": "surname of the producer who died Dec 28 and revived Devadoothan",
+      "topic": "entertainment",
+      "source": {
+        "title": "Siyad Koker’s ‘revenge’: How the producer made Malayalees applaud his flop Mohanlal film 24 years later",
+        "url": "https://indianexpress.com/article/entertainment/malayalam/siyad-koker-made-malayalees-applaud-flop-mohanlal-film-devadoothan-24-years-later-11023870/",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "4A",
+      "direction": "across",
+      "row": 2,
+      "col": 6,
+      "answer": "IYER",
+      "clue": "surname of the India T20I skipper praised by Gavaskar for a 51-run knock",
+      "topic": "sports",
+      "source": {
+        "title": "‘Class always tells in the end’: Sunil Gavaskar’s high praise for Shreyas Iyer",
+        "url": "https://indianexpress.com/article/sports/cricket/shreyas-iyer-sunil-gavaskar-praise-class-india-sri-lanka-11024274/",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "5A",
+      "direction": "across",
+      "row": 3,
+      "col": 1,
+      "answer": "KAPIL",
+      "clue": "first name of the former India captain who urged players to inform authorities after fan incident",
+      "topic": "sports",
+      "source": {
+        "title": "Kohli row: Kapil asks players to inform govt of plans, asks fans to give privacy",
+        "url": "https://indianexpress.com/article/sports/cricket/virat-kohli-incident-kapil-dev-players-plans-privacy-fans-11024197/",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "6D",
+      "direction": "down",
+      "row": 4,
+      "col": 7,
+      "answer": "BAAWRI",
+      "clue": "title of the murder-mystery series featuring a saas-bahu police duo",
+      "topic": "entertainment",
+      "source": {
+        "title": "Baawri trailer: Saas-bahu Sakshi Tanwar, Taapsee Pannu are on trail of a serial killer",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/baawri-trailer-saas-bahu-sakshi-tanwar-taapsee-pannu-are-on-trail-of-a-serial-killer-11023817/",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "7A",
+      "direction": "across",
+      "row": 5,
+      "col": 3,
+      "answer": "VANVASI",
+      "clue": "Term the RSS allegedly coined for tribal groups, according to Rahul Gandhi",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Rahul Gandhi’s ‘Adivasi, Vanvasi’ distinction in Parliament, BJP’s ‘don’t provoke’ counter",
+        "url": "https://indianexpress.com/article/india/rahul-gandhi-adivasi-vanvasi-parliament-bjp-counter-tribal-rights-lok-sabha-11024262/",
+        "published_date": "2026-12-28"
+      }
+    },
+    {
+      "id": "8A",
+      "direction": "across",
+      "row": 9,
+      "col": 4,
+      "answer": "SHEIKH",
+      "clue": "First name of Bangladesh prime minister who flew back on a Bangladesh Air Force aircraft",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Sheikh Hasina came to India legally, decided to go back ‘of her own will’",
+        "url": "https://indianexpress.com/article/india/sheikh-hasina-return-request-vikram-misri-india-sources-extradition-bangladesh-11023917/",
+        "published_date": "2026-12-28"
+      }
+    }
+  ],
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "1D",
+          "guess": "TRAL"
+        },
+        {
+          "word": "5A",
+          "guess": "KAPIL"
+        },
+        {
+          "word": "4A",
+          "guess": "IYER"
+        },
+        {
+          "word": "2D",
+          "guess": "PREMIER"
+        },
+        {
+          "word": "7A",
+          "guess": "VANVASI"
+        },
+        {
+          "word": "6D",
+          "guess": "BAAWRI"
+        },
+        {
+          "word": "8A",
+          "guess": "HASINA"
+        },
+        {
+          "word": "3D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 6
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "1D",
+          "guess": "TRAL"
+        },
+        {
+          "word": "3D",
+          "guess": "KOKER"
+        },
+        {
+          "word": "4A",
+          "guess": "IYER"
+        },
+        {
+          "word": "5A",
+          "guess": "KAPIL"
+        },
+        {
+          "word": "6D",
+          "guess": ""
+        },
+        {
+          "word": "7A",
+          "guess": "VANVASI"
+        },
+        {
+          "word": "8A",
+          "guess": "SHEIKH"
+        },
+        {
+          "word": "2D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 5
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "1D",
+          "guess": "TRAL"
+        },
+        {
+          "word": "4A",
+          "guess": "IYER"
+        },
+        {
+          "word": "5A",
+          "guess": "KAPIL"
+        },
+        {
+          "word": "6D",
+          "guess": "BAAWRI"
+        },
+        {
+          "word": "7A",
+          "guess": "VANVASI"
+        },
+        {
+          "word": "8A",
+          "guess": "HASINA"
+        },
+        {
+          "word": "2D",
+          "guess": "PREMIER"
+        },
+        {
+          "word": "3D",
+          "guess": "KIRAN"
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 6
+    }
+  ]
+}
