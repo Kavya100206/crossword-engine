@@ -215,6 +215,41 @@ def _cmd_run_dev(cfg: config.AppConfig, yes: bool) -> int:
     return code
 
 
+def _cmd_run_dev_v2(cfg: config.AppConfig, yes: bool, fresh: bool) -> int:
+    ok, msg = budget.check_yes_gate("run-dev-v2", num_days=len(cfg.dates.dev_days), yes=yes)
+    print(msg)
+    per_model = loop.estimate_suite_cost(cfg, cfg.dates.dev_days)
+    remaining = loop.read_remaining_quota()
+    print("Per-model estimate vs remaining quota:")
+    for m, est in per_model.items():
+        rem = remaining.get(m, "unknown")
+        print(f"  - {m}: ~{est['calls']} calls / ~{est['tokens']:,} tok | last remaining: {rem}")
+    if not ok:
+        return 2
+    v2_r0 = Path("creator_state/v2/round_0")
+    if not (v2_r0 / "difficulty_model.json").exists():
+        import shutil
+        v2_r0.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(Path("creator_state/round_0"), v2_r0)
+    code, _ = loop.run_suite(
+        cfg=cfg,
+        days=cfg.dates.dev_days,
+        state_dir=v2_r0,
+        out_dir=Path("logs/dev_v2"),
+        log_json_path=Path("logs/improvement_log_v2.json"),
+        log_md_path=Path("logs/improvement_log_v2.md"),
+        title="Improvement Log v2 (adaptive help_level, learning on)",
+        puzzle_prefix="dev-v2",
+        learning=True,
+        mark_seen_reason="dev-v2",
+        counters_path=budget.DEFAULT_COUNTERS_PATH,
+        operation_name="run-dev-v2",
+        adaptive_help_level=True,
+        fresh=fresh,
+    )
+    return code
+
+
 def _cmd_run_final(cfg: config.AppConfig, yes: bool) -> int:
     ok, msg = budget.check_yes_gate("run-final", num_days=len(cfg.dates.final_days), yes=yes)
     print(msg)
@@ -269,6 +304,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_dev = sub.add_parser("run-dev", help="Run 5 dev rounds (requires --yes)")
     p_dev.add_argument("--yes", action="store_true")
 
+    p_dev2 = sub.add_parser("run-dev-v2", help="Run 5 v2 dev rounds with adaptive help_level (requires --yes)")
+    p_dev2.add_argument("--yes", action="store_true")
+    p_dev2.add_argument("--fresh", action="store_true", help="Never skip completed rounds")
+
     p_base = sub.add_parser("baseline", help="Run frozen baseline on dev days (requires --yes)")
     p_base.add_argument("--yes", action="store_true")
 
@@ -299,6 +338,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_snapshot(cfg, day=args.day, max_per_topic=args.max_per_topic)
     if args.command == "run-dev":
         return _cmd_run_dev(cfg, yes=args.yes)
+    if args.command == "run-dev-v2":
+        return _cmd_run_dev_v2(cfg, yes=args.yes, fresh=args.fresh)
     if args.command == "baseline":
         return _cmd_baseline(cfg, yes=args.yes)
     if args.command == "run-final":

@@ -58,6 +58,18 @@ def _norm_for_verbatim(text: str) -> str:
     return normalize_clue_ascii(_strip_accents(text)).lower()
 
 
+# Generic filler words rejected as standalone crossword answers across all levels.
+GENERIC_ANSWERS = {
+    "SPORTS", "SPORT", "SEASON", "BEST", "TRENDS", "TREND",
+    "THING", "THINGS", "STUFF", "PEOPLE", "PERSON", "PLACE", "PLACES",
+    "ISSUE", "ISSUES", "TOPIC", "TOPICS", "VIDEO", "VIDEOS", "PHOTO", "PHOTOS",
+    "IMAGE", "IMAGES", "ARTICLE", "STORY", "STORIES", "ITEM", "ITEMS",
+    "POINT", "POINTS", "LEVEL", "LEVELS", "GROUP", "GROUPS", "AREAS", "FACT", "FACTS",
+    "TIMES", "WATCH",
+}
+
+_CLUE_META_BAN_RE = re.compile(r"\b(?:passage|narrator|mentioned)\b", flags=re.IGNORECASE)
+
 # Explicit multi-word place/entity fragments that should not become standalone answers.
 MULTI_WORD_FRAGMENTS = {
     "SRI", "LANKA", "SAO", "SAN", "LOS", "LAS", "HONG", "KONG", "COSTA", "RICA",
@@ -94,23 +106,25 @@ _NON_PERSON_PHRASE_WORDS = {
 _CAP_SPAN_RE = re.compile(r"\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,2})\b")
 
 
-def extract_name_info(answer: str, text: str) -> tuple[bool, tuple[str, ...]]:
-    """Detect whether answer belongs to a multi-word person name and return shared conflict keys."""
+def extract_name_info(answer: str, text: str) -> tuple[bool, tuple[str, ...], str]:
+    """Detect whether answer belongs to a multi-word person name, shared keys, and first/surname role."""
     ans_u = answer.upper()
     if ans_u in _NON_PERSON_PHRASE_WORDS:
-        return False, ()
+        return False, (), ""
     # Also exclude lowercase common nouns (e.g. 'tribe', 'pandal', 'laddus', 'jazz').
     body = _strip_accents(text)
     if not re.search(rf"\b{re.escape(answer.title())}\b", body):
-        return False, ()
+        return False, (), ""
     if re.search(rf"\b{re.escape(answer.lower())}\b", body):
         # If it frequently appears lowercase as a common noun, do not treat it as a person name.
         cap_hits = len(re.findall(rf"\b{re.escape(answer.title())}\b", body))
         low_hits = len(re.findall(rf"\b{re.escape(answer.lower())}\b", body))
         if low_hits >= cap_hits:
-            return False, ()
+            return False, (), ""
 
     keys: set[str] = set()
+    first_votes = 0
+    surname_votes = 0
     for m in _CAP_SPAN_RE.finditer(body):
         toks = [t.upper() for t in m.group(1).split()]
         if ans_u not in toks:
@@ -123,7 +137,18 @@ def extract_name_info(answer: str, text: str) -> tuple[bool, tuple[str, ...]]:
         for other in others:
             pair = sorted((ans_u, other))
             keys.add(f"person:{pair[0]}_{pair[1]}")
-    return bool(keys), tuple(sorted(keys))
+        if len(toks) >= 2:
+            if toks[0] == ans_u:
+                first_votes += 1
+            if toks[-1] == ans_u:
+                surname_votes += 1
+
+    name_role = ""
+    if first_votes > 0 and surname_votes == 0:
+        name_role = "first"
+    elif surname_votes > 0 and first_votes == 0:
+        name_role = "surname"
+    return bool(keys), tuple(sorted(keys)), name_role
 
 
 def is_multiword_fragment(answer: str, text: str) -> bool:
@@ -153,6 +178,7 @@ class WordCandidate:
     passage: str
     is_person_name: bool = False
     name_keys: tuple[str, ...] = ()
+    name_role: str = ""  # "first", "surname", or ""
 
     def to_grid_candidate(self) -> grid.Candidate:
         norm_url = self.source_url.split("?", 1)[0].rstrip("/")
@@ -262,6 +288,9 @@ def verify_proposals(
         if ans in STOPWORDS:
             rejections["stopword"] += 1
             continue
+        if ans in GENERIC_ANSWERS:
+            rejections["generic_answer"] += 1
+            continue
         if ans in seen:
             rejections["duplicate"] += 1
             continue
@@ -285,7 +314,7 @@ def verify_proposals(
             rejections["name_fragment"] += 1
             continue
 
-        is_person, name_keys = extract_name_info(ans, f"{art.title}. {art.text}")
+        is_person, name_keys, name_role = extract_name_info(ans, f"{art.title}. {art.text}")
         in_headline = any(pat.search(_strip_accents(h)) for h in all_headlines)
         freq = sum(1 for t in all_texts if pat.search(_strip_accents(t)))
         # Center passage strictly on the body sentence containing the answer, never the headline.
@@ -304,6 +333,7 @@ def verify_proposals(
                 passage=passage,
                 is_person_name=is_person,
                 name_keys=name_keys,
+                name_role=name_role,
             )
         )
         seen.add(ans)
@@ -318,6 +348,7 @@ def check_clue(
     max_len: int = 110,
     forbidden_answers: Sequence[str] | None = None,
     is_person_name: bool = False,
+    name_role: str = "",
 ) -> list[str]:
     """Deterministic clue checks reusing starter/check_puzzle.py substring rule."""
     errs: list[str] = []
@@ -337,9 +368,18 @@ def check_clue(
             if _whole_word_pattern(other_u).search(text):
                 errs.append(f"clue contains another grid answer: {other_u}")
                 break
+    bad_meta = _CLUE_META_BAN_RE.search(text)
+    if bad_meta:
+        errs.append(f"clue mentions forbidden meta word: {bad_meta.group(0).lower()}")
     low = text.lower()
-    if is_person_name and "first name" not in low and "surname" not in low:
+    has_first = "first name" in low
+    has_surname = "surname" in low
+    if is_person_name and not has_first and not has_surname:
         errs.append("person-name answer must say 'first name' or 'surname' in clue")
+    if name_role == "first" and has_surname and not has_first:
+        errs.append("clue says 'surname' but answer is the first name in the article")
+    elif name_role == "surname" and has_first and not has_surname:
+        errs.append("clue says 'first name' but answer is the surname in the article")
     if not _DATE_HINT_RE.search(text):
         for sw in STALE_WORDS:
             if re.search(rf"\b{sw}\b", low):
@@ -570,7 +610,10 @@ def build_clue_prompt(
 
     # Levels 1 and 2 always use direct style only and may use the headline for a named anchor.
     extra_lines = [
-        "- Help level 1: INCLUDE a named person, team, place, or event from the passage or headline without revealing any answer."
+        "- Help level 1: INCLUDE a named person, team, place, or event from the passage or headline without revealing any answer, "
+        "and NEVER remove the factual description of what the answer is.",
+        "- If person_name is yes, you MUST keep the exact words 'first name' or 'surname' matching the person's full name in the passage.",
+        "- NEVER use the words: now, latest, current, new, today, yesterday, tomorrow.",
     ]
     if help_level >= 2:
         extra_lines.append(
@@ -751,7 +794,13 @@ def build_verified_puzzle_layout(
         answers = [w.answer for w in lay.words]
         for a in answers:
             cand = by_answer[a]
-            if check_clue(a, verified_clues[a][1], forbidden_answers=answers, is_person_name=cand.is_person_name):
+            if check_clue(
+                a,
+                verified_clues[a][1],
+                forbidden_answers=answers,
+                is_person_name=cand.is_person_name,
+                name_role=cand.name_role,
+            ):
                 return None
         return VerifiedLayoutResult(
             layout=lay,
@@ -813,6 +862,7 @@ def build_verified_puzzle_layout(
                     prev[1],
                     forbidden_answers=layout_answers,
                     is_person_name=cand.is_person_name,
+                    name_role=cand.name_role,
                 )
                 if re_errs:
                     need_clue.append((cand, st))
@@ -827,6 +877,7 @@ def build_verified_puzzle_layout(
                 clue,
                 forbidden_answers=layout_answers,
                 is_person_name=cand.is_person_name,
+                name_role=cand.name_role,
             )
             if errs:
                 banned.add(cand.answer)

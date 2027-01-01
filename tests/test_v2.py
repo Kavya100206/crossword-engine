@@ -108,3 +108,145 @@ def test_policy_round_trip_preserves_v1_when_zero(tmp_path: Path) -> None:
     dm1.save(tmp_path / "r1")
     loaded1 = model.DifficultyModel.load(tmp_path / "r1")
     assert loaded1.policy.help_level == 1
+
+
+def test_help_level_1_prompt_bans_stale_keeps_label_and_description() -> None:
+    p1 = candidates.build_clue_prompt([(_sample_cand(), "direct")], help_level=1)
+    assert "first name" in p1 and "surname" in p1
+    assert "now, latest" in p1
+    assert "NEVER remove the factual description" in p1
+
+
+def test_quality_checks_generic_meta_and_name_role() -> None:
+    from crossword import news
+
+    art = news.Article(
+        article_id="a1",
+        title="Kapil Dev and Wasim Akram talk cricket",
+        url="https://example.com/a1",
+        source="ex",
+        published_at_utc="2026-12-28T10:00:00Z",
+        published_date="2026-12-28",
+        topic="sports",
+        text=(
+            "Former captain Kapil Dev spoke about commentary. "
+            "Pakistan legend Wasim Akram discussed fans across sports this season. "
+            "Those are the best trends today."
+        ),
+        word_count=260,
+        provider="rss:ex",
+    )
+    pool, rej = candidates.verify_proposals(
+        [
+            {"answer": "SPORTS", "article_id": "a1"},
+            {"answer": "SEASON", "article_id": "a1"},
+            {"answer": "BEST", "article_id": "a1"},
+            {"answer": "TRENDS", "article_id": "a1"},
+            {"answer": "DEV", "article_id": "a1"},
+            {"answer": "WASIM", "article_id": "a1"},
+        ],
+        [art],
+        news_date="2026-12-28",
+    )
+    assert rej["generic_answer"] == 4
+    by_ans = {c.answer: c for c in pool}
+    assert by_ans["DEV"].name_role == "surname"
+    assert by_ans["WASIM"].name_role == "first"
+
+    # Clues mentioning passage, narrator, or mentioned are rejected for all levels.
+    for word in ("passage", "narrator", "mentioned"):
+        errs = candidates.check_clue("CRICKET", f"Term {word} in the match report from Mumbai")
+        assert any(word in e for e in errs)
+
+    # First name / surname label checked against the full name in the article.
+    dev_bad = candidates.check_clue("DEV", "First name of former captain who spoke about commentary", is_person_name=True, name_role=by_ans["DEV"].name_role)
+    assert any("surname" in e for e in dev_bad)
+    dev_ok = candidates.check_clue("DEV", "Surname of former captain who spoke about commentary", is_person_name=True, name_role=by_ans["DEV"].name_role)
+    assert dev_ok == []
+
+    wasim_bad = candidates.check_clue("WASIM", "Surname of Pakistan legend who discussed cricket fans", is_person_name=True, name_role=by_ans["WASIM"].name_role)
+    assert any("first name" in e for e in wasim_bad)
+    wasim_ok = candidates.check_clue("WASIM", "First name of Pakistan legend who discussed cricket fans", is_person_name=True, name_role=by_ans["WASIM"].name_role)
+    assert wasim_ok == []
+
+
+def test_run_dev_v2_cli_exits_without_yes_and_run_final_defaults_to_v2(capsys) -> None:
+    import inspect
+    from crossword import cli, loop
+
+    code = cli.main(["run-dev-v2"])
+    out = capsys.readouterr().out
+    assert code == 2
+    assert "run-dev-v2" in out
+    assert "--yes" in out
+
+    sig = inspect.signature(loop.run_final)
+    assert sig.parameters["state_dir"].default == Path("creator_state/v2/round_5")
+
+
+def test_fresh_flag_never_skips_completed_rounds(tmp_path: Path, monkeypatch) -> None:
+    import json
+    from crossword import config, loop, news
+    from tests.test_loop import _make_fake_day
+
+    cfg = config.load_config()
+    day = "2026-12-25"
+    _make_fake_day(tmp_path, day)
+    st = tmp_path / "state"
+    model.default_model().save(st)
+    seen_calls = 0
+
+    monkeypatch.setattr(loop, "verify_frozen_player", lambda c: "test-fp")
+    monkeypatch.setattr(
+        candidates,
+        "generate_clues",
+        lambda reqs, client, model, batch_size=6, pace=True, help_level=0: {
+            c.answer: f"Factual news description for entry number {i + 1}" for i, (c, _) in enumerate(reqs)
+        },
+    )
+    monkeypatch.setattr(
+        candidates,
+        "judge_clues",
+        lambda items, client, model, pace=True: {
+            c.answer: candidates.JudgeResult(c.answer, True, True, "ok", c.passage, True) for c, _ in items
+        },
+    )
+
+    def fake_play(puzzle_pub, persona, corpus, client, model, answer_checker, theta=0.5):
+        nonlocal seen_calls
+        seen_calls += 1
+        return {
+            "play": {"persona": persona, "attempts": [], "gave_up": False, "words_solved": 0},
+            "trace": [],
+            "calls_used": 1,
+            "live_calls": 1,
+            "tokens": 100,
+        }
+
+    monkeypatch.setattr(loop.player, "play_puzzle", fake_play)
+
+    code1, _ = loop.run_suite(
+        cfg=cfg, days=[day], state_dir=st, out_dir=tmp_path / "out",
+        log_json_path=tmp_path / "log.json", log_md_path=tmp_path / "log.md",
+        title="Fresh test", pools_dir=tmp_path / "pools", articles_dir=tmp_path / "articles",
+        seen_days_path=tmp_path / "seen.json", fresh=False,
+    )
+    assert code1 == 0 and seen_calls == 3
+
+    # Without --fresh: skips completed round (still 3).
+    code2, _ = loop.run_suite(
+        cfg=cfg, days=[day], state_dir=st, out_dir=tmp_path / "out",
+        log_json_path=tmp_path / "log.json", log_md_path=tmp_path / "log.md",
+        title="Fresh test", pools_dir=tmp_path / "pools", articles_dir=tmp_path / "articles",
+        seen_days_path=tmp_path / "seen.json", fresh=False,
+    )
+    assert code2 == 0 and seen_calls == 3
+
+    # With --fresh: NEVER skips (reruns -> 6).
+    code3, _ = loop.run_suite(
+        cfg=cfg, days=[day], state_dir=st, out_dir=tmp_path / "out",
+        log_json_path=tmp_path / "log.json", log_md_path=tmp_path / "log.md",
+        title="Fresh test", pools_dir=tmp_path / "pools", articles_dir=tmp_path / "articles",
+        seen_days_path=tmp_path / "seen.json", fresh=True,
+    )
+    assert code3 == 0 and seen_calls == 6

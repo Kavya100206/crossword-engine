@@ -120,6 +120,7 @@ def run_suite(
     counters_path: Path | None = None,
     operation_name: str = "baseline",
     adaptive_help_level: bool = False,
+    fresh: bool = False,
 ) -> tuple[int, list[dict[str, Any]]]:
     """Run rounds sequentially with full disk-cache resume and rate-limit pause/wait."""
     fp = verify_frozen_player(cfg)
@@ -134,16 +135,16 @@ def run_suite(
     dm = model.DifficultyModel.load(state_dir)
 
     existing_list: list[dict[str, Any]] = []
-    if log_json_path.exists():
+    if not fresh and log_json_path.exists():
         existing_list = json.loads(log_json_path.read_text(encoding="utf-8"))
-    existing_by_round = {int(e["round"]): e for e in existing_list}
+    existing_by_round = {} if fresh else {int(e["round"]): e for e in existing_list}
 
     entries: list[dict[str, Any]] = []
     recent_answers: set[str] = set()
 
     for round_idx, day in enumerate(days, start=1):
         puzzle_path = out_dir / f"round_{round_idx}.json"
-        if puzzle_path.exists() and round_idx in existing_by_round:
+        if not fresh and puzzle_path.exists() and round_idx in existing_by_round:
             saved = json.loads(puzzle_path.read_text(encoding="utf-8"))
             if not check_puzzle(saved):
                 print(f"RESUME R{round_idx} ({day}): already completed and PASS checker, skipping.")
@@ -268,6 +269,7 @@ def run_suite(
                     counters_path=counters_path,
                     operation_name=operation_name,
                     adaptive_help_level=adaptive_help_level,
+                    fresh=False,
                 )
             print(
                 f"PAUSED on rate limit ({exc.model}, retry_after={exc.retry_after_s}s). "
@@ -370,7 +372,7 @@ def run_suite(
 def run_final(
     cfg: config.AppConfig,
     days: Sequence[str] | None = None,
-    state_dir: Path = Path("creator_state/round_5"),
+    state_dir: Path = Path("creator_state/v2/round_5"),
     out_dir: Path = Path("submission"),
     log_json_path: Path = Path("logs/final_log.json"),
     log_md_path: Path = Path("logs/final_log.md"),
