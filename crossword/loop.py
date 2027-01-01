@@ -54,6 +54,30 @@ def estimate_suite_cost(
     }
 
 
+def _enrich_pool_roles(
+    pool: list[candidates.WordCandidate],
+    articles: Sequence[news.Article],
+) -> list[candidates.WordCandidate]:
+    """Populate name_role for cached pools when strict_quality is active."""
+    by_id = {a.article_id: a for a in articles}
+    out: list[candidates.WordCandidate] = []
+    for c in pool:
+        if c.name_role or not c.is_person_name:
+            out.append(c)
+            continue
+        art = by_id.get(c.article_id)
+        if art is None:
+            out.append(c)
+            continue
+        _, _, role = candidates.extract_name_info(c.answer, f"{art.title}. {art.text}")
+        out.append(
+            candidates.WordCandidate(
+                **{**c.to_dict(), "name_keys": c.name_keys, "name_role": role}
+            )
+        )
+    return out
+
+
 def _load_or_build_pool(
     day: str,
     articles: Sequence[news.Article],
@@ -166,6 +190,9 @@ def run_suite(
                 min_words=cfg.min_article_words,
             )
             pool = _load_or_build_pool(day, arts, cfg, llm_client, pools_dir)
+            strict_q = dm.policy.help_level >= 1
+            if strict_q:
+                pool = _enrich_pool_roles(pool, arts)
             by_ans = {c.answer: c for c in pool}
 
             last_pred: dict[str, dict[str, float]] = {}
@@ -209,6 +236,7 @@ def run_suite(
                 topic_quotas=TOPIC_QUOTAS,
                 max_loops=3,
                 extra_loops=3,
+                strict_quality=strict_q,
             )
 
             puzzle_id = f"{puzzle_prefix}-{round_idx}"
@@ -448,6 +476,7 @@ def run_final(
         arts = loaded_articles[day]
         try:
             pool = _load_or_build_pool(day, arts, cfg, llm_client, pools_dir)
+            pool = _enrich_pool_roles(pool, arts)
             by_ans = {c.answer: c for c in pool}
             last_pred: dict[str, dict[str, float]] = {}
 
@@ -490,6 +519,7 @@ def run_final(
                 topic_quotas=TOPIC_QUOTAS,
                 max_loops=3,
                 extra_loops=3,
+                strict_quality=True,
             )
 
             puzzle = creator.assemble_puzzle(

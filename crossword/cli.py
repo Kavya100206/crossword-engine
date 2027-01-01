@@ -119,7 +119,7 @@ def _cmd_snapshot(cfg: config.AppConfig, day: str, max_per_topic: int) -> int:
     return 0
 
 
-def _cmd_baseline(cfg: config.AppConfig, yes: bool) -> int:
+def _cmd_baseline(cfg: config.AppConfig, yes: bool, fresh: bool = False) -> int:
     ok, msg = budget.check_yes_gate("baseline", num_days=len(cfg.dates.dev_days), yes=yes)
     print(msg)
     per_model = loop.estimate_suite_cost(cfg, cfg.dates.dev_days)
@@ -143,6 +143,7 @@ def _cmd_baseline(cfg: config.AppConfig, yes: bool) -> int:
         mark_seen_reason="baseline-dev",
         counters_path=budget.DEFAULT_COUNTERS_PATH,
         operation_name="baseline",
+        fresh=fresh,
     )
     return code
 
@@ -187,7 +188,7 @@ def _cmd_compare_heldout(cfg: config.AppConfig, yes: bool, day: str) -> int:
     return code5
 
 
-def _cmd_run_dev(cfg: config.AppConfig, yes: bool) -> int:
+def _cmd_run_dev(cfg: config.AppConfig, yes: bool, fresh: bool = False) -> int:
     ok, msg = budget.check_yes_gate("run-dev", num_days=len(cfg.dates.dev_days), yes=yes)
     print(msg)
     per_model = loop.estimate_suite_cost(cfg, cfg.dates.dev_days)
@@ -211,6 +212,7 @@ def _cmd_run_dev(cfg: config.AppConfig, yes: bool) -> int:
         mark_seen_reason="dev",
         counters_path=budget.DEFAULT_COUNTERS_PATH,
         operation_name="run-dev",
+        fresh=fresh,
     )
     return code
 
@@ -250,9 +252,11 @@ def _cmd_run_dev_v2(cfg: config.AppConfig, yes: bool, fresh: bool) -> int:
     return code
 
 
-def _cmd_run_final(cfg: config.AppConfig, yes: bool) -> int:
+def _cmd_run_final(cfg: config.AppConfig, yes: bool, state_dir: Path | None = None, use_v1: bool = False) -> int:
+    chosen_state = Path("creator_state/round_5") if use_v1 else (state_dir or Path("creator_state/v2/round_5"))
     ok, msg = budget.check_yes_gate("run-final", num_days=len(cfg.dates.final_days), yes=yes)
     print(msg)
+    print(f"State dir: {chosen_state} (learning off, strict quality checks ON)")
     per_model = loop.estimate_suite_cost(cfg, cfg.dates.final_days)
     remaining = loop.read_remaining_quota()
     print("Per-model estimate vs remaining quota:")
@@ -262,7 +266,7 @@ def _cmd_run_final(cfg: config.AppConfig, yes: bool) -> int:
     if not ok:
         return 2
     try:
-        code, _ = loop.run_final(cfg=cfg)
+        code, _ = loop.run_final(cfg=cfg, state_dir=chosen_state)
     except (ValueError, FileNotFoundError) as exc:
         print(f"ERROR {exc}")
         return 1
@@ -303,6 +307,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_dev = sub.add_parser("run-dev", help="Run 5 dev rounds (requires --yes)")
     p_dev.add_argument("--yes", action="store_true")
+    p_dev.add_argument("--fresh", action="store_true", help="Never skip completed rounds")
 
     p_dev2 = sub.add_parser("run-dev-v2", help="Run 5 v2 dev rounds with adaptive help_level (requires --yes)")
     p_dev2.add_argument("--yes", action="store_true")
@@ -310,9 +315,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_base = sub.add_parser("baseline", help="Run frozen baseline on dev days (requires --yes)")
     p_base.add_argument("--yes", action="store_true")
+    p_base.add_argument("--fresh", action="store_true", help="Never skip completed rounds")
 
-    p_final = sub.add_parser("run-final", help="Run 3 unseen complete final days using round_5 (requires --yes)")
+    p_final = sub.add_parser("run-final", help="Run 3 unseen complete final days using v2 round_5 (requires --yes)")
     p_final.add_argument("--yes", action="store_true")
+    p_final.add_argument("--state-dir", type=Path, default=None, help="Creator state dir (default: creator_state/v2/round_5)")
+    p_final.add_argument("--use-v1", action="store_true", help="Use v1 creator_state/round_5 instead of v2")
 
     p_held = sub.add_parser("compare-heldout", help="Compare round_0 vs round_5 on held-out 2026-12-30 (requires --yes)")
     p_held.add_argument("--day", default="2026-12-30")
@@ -337,13 +345,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "snapshot":
         return _cmd_snapshot(cfg, day=args.day, max_per_topic=args.max_per_topic)
     if args.command == "run-dev":
-        return _cmd_run_dev(cfg, yes=args.yes)
+        return _cmd_run_dev(cfg, yes=args.yes, fresh=args.fresh)
     if args.command == "run-dev-v2":
         return _cmd_run_dev_v2(cfg, yes=args.yes, fresh=args.fresh)
     if args.command == "baseline":
-        return _cmd_baseline(cfg, yes=args.yes)
+        return _cmd_baseline(cfg, yes=args.yes, fresh=args.fresh)
     if args.command == "run-final":
-        return _cmd_run_final(cfg, yes=args.yes)
+        return _cmd_run_final(cfg, yes=args.yes, state_dir=args.state_dir, use_v1=args.use_v1)
     if args.command == "compare-heldout":
         return _cmd_compare_heldout(cfg, yes=args.yes, day=args.day)
     return 1

@@ -68,6 +68,13 @@ GENERIC_ANSWERS = {
     "TIMES", "WATCH",
 }
 
+# Titles that should not become standalone crossword answers when strict quality is active.
+TITLE_WORDS = {
+    "SHEIKH", "SHRI", "SMT", "DR", "MR", "MRS", "MS", "PROF", "GEN", "COL",
+    "CAPT", "LORD", "LADY", "SIR", "KING", "QUEEN", "PRINCE", "PRINCESS",
+    "PANDIT", "SWAMI", "MAULANA", "BABA",
+}
+
 _CLUE_META_BAN_RE = re.compile(r"\b(?:passage|narrator|mentioned)\b", flags=re.IGNORECASE)
 
 # Explicit multi-word place/entity fragments that should not become standalone answers.
@@ -265,6 +272,7 @@ def verify_proposals(
     articles: Sequence[news.Article],
     news_date: str,
     passage_words: int = 180,
+    strict_quality: bool = False,
 ) -> tuple[list[WordCandidate], dict[str, int]]:
     """Verify LLM answer proposals with deterministic code and count rejections."""
     art_by_id = {a.article_id: a for a in articles}
@@ -288,7 +296,10 @@ def verify_proposals(
         if ans in STOPWORDS:
             rejections["stopword"] += 1
             continue
-        if ans in GENERIC_ANSWERS:
+        if strict_quality and ans in TITLE_WORDS:
+            rejections["title_word"] += 1
+            continue
+        if strict_quality and ans in GENERIC_ANSWERS:
             rejections["generic_answer"] += 1
             continue
         if ans in seen:
@@ -349,6 +360,7 @@ def check_clue(
     forbidden_answers: Sequence[str] | None = None,
     is_person_name: bool = False,
     name_role: str = "",
+    strict_quality: bool = False,
 ) -> list[str]:
     """Deterministic clue checks reusing starter/check_puzzle.py substring rule."""
     errs: list[str] = []
@@ -368,18 +380,19 @@ def check_clue(
             if _whole_word_pattern(other_u).search(text):
                 errs.append(f"clue contains another grid answer: {other_u}")
                 break
-    bad_meta = _CLUE_META_BAN_RE.search(text)
-    if bad_meta:
-        errs.append(f"clue mentions forbidden meta word: {bad_meta.group(0).lower()}")
     low = text.lower()
     has_first = "first name" in low
     has_surname = "surname" in low
     if is_person_name and not has_first and not has_surname:
         errs.append("person-name answer must say 'first name' or 'surname' in clue")
-    if name_role == "first" and has_surname and not has_first:
-        errs.append("clue says 'surname' but answer is the first name in the article")
-    elif name_role == "surname" and has_first and not has_surname:
-        errs.append("clue says 'first name' but answer is the surname in the article")
+    if strict_quality:
+        bad_meta = _CLUE_META_BAN_RE.search(text)
+        if bad_meta:
+            errs.append(f"clue mentions forbidden meta word: {bad_meta.group(0).lower()}")
+        if name_role == "first" and has_surname and not has_first:
+            errs.append("clue says 'surname' but answer is the first name in the article")
+        elif name_role == "surname" and has_first and not has_surname:
+            errs.append("clue says 'first name' but answer is the surname in the article")
     if not _DATE_HINT_RE.search(text):
         for sw in STALE_WORDS:
             if re.search(rf"\b{sw}\b", low):
@@ -620,7 +633,9 @@ def build_clue_prompt(
             "- Help level 2: ALSO include a plain everyday description of what the answer is (e.g. city, bowler, film, festival, minister)."
         )
     items_text = "\n".join(
-        f"- answer: {c.answer} | len: {len(c.answer)} | style: direct | person_name: {'yes' if c.is_person_name else 'no'} | headline: {c.source_title}\n  passage: {c.passage}"
+        f"- answer: {c.answer} | len: {len(c.answer)} | style: direct | "
+        f"person_name: {'yes' if c.is_person_name else 'no'}"
+        f"{f' (role={c.name_role})' if c.name_role else ''} | headline: {c.source_title}\n  passage: {c.passage}"
         for c, _ in chunk
     )
     return (
@@ -755,10 +770,15 @@ def build_verified_puzzle_layout(
     max_loops: int = 3,
     extra_loops: int = 3,
     initial_banned: set[str] | None = None,
+    strict_quality: bool = False,
 ) -> VerifiedLayoutResult:
     """Ban-and-rebuild loop that NEVER ships a judge-rejected or unjudged word."""
     by_answer = {c.answer: c for c in pool}
     banned: set[str] = {w.upper() for w in (initial_banned or set())}
+    if strict_quality:
+        for c in pool:
+            if c.answer in GENERIC_ANSWERS or c.answer in TITLE_WORDS:
+                banned.add(c.answer)
     verified_clues: dict[str, tuple[str, str]] = {}  # answer -> (style, clue)
     judge_cache: dict[str, JudgeResult] = {}
     rejected_events: list[dict[str, str]] = []
@@ -800,6 +820,7 @@ def build_verified_puzzle_layout(
                 forbidden_answers=answers,
                 is_person_name=cand.is_person_name,
                 name_role=cand.name_role,
+                strict_quality=strict_quality,
             ):
                 return None
         return VerifiedLayoutResult(
@@ -863,6 +884,7 @@ def build_verified_puzzle_layout(
                     forbidden_answers=layout_answers,
                     is_person_name=cand.is_person_name,
                     name_role=cand.name_role,
+                    strict_quality=strict_quality,
                 )
                 if re_errs:
                     need_clue.append((cand, st))
@@ -878,6 +900,7 @@ def build_verified_puzzle_layout(
                 forbidden_answers=layout_answers,
                 is_person_name=cand.is_person_name,
                 name_role=cand.name_role,
+                strict_quality=strict_quality,
             )
             if errs:
                 banned.add(cand.answer)

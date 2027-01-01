@@ -147,27 +147,80 @@ def test_quality_checks_generic_meta_and_name_role() -> None:
         ],
         [art],
         news_date="2026-12-28",
+        strict_quality=True,
     )
     assert rej["generic_answer"] == 4
     by_ans = {c.answer: c for c in pool}
     assert by_ans["DEV"].name_role == "surname"
     assert by_ans["WASIM"].name_role == "first"
 
-    # Clues mentioning passage, narrator, or mentioned are rejected for all levels.
+    # Clues mentioning passage, narrator, or mentioned are rejected under strict_quality (help_level>=1 / run-final).
     for word in ("passage", "narrator", "mentioned"):
-        errs = candidates.check_clue("CRICKET", f"Term {word} in the match report from Mumbai")
+        errs = candidates.check_clue("CRICKET", f"Term {word} in the match report from Mumbai", strict_quality=True)
         assert any(word in e for e in errs)
+        # v1 (strict_quality=False) stays untouched for exact replay.
+        assert candidates.check_clue("CRICKET", f"Term {word} in the match report from Mumbai", strict_quality=False) == []
 
-    # First name / surname label checked against the full name in the article.
-    dev_bad = candidates.check_clue("DEV", "First name of former captain who spoke about commentary", is_person_name=True, name_role=by_ans["DEV"].name_role)
+    # First name / surname label checked against the full name in the article under strict_quality.
+    dev_bad = candidates.check_clue("DEV", "First name of former captain who spoke about commentary", is_person_name=True, name_role=by_ans["DEV"].name_role, strict_quality=True)
     assert any("surname" in e for e in dev_bad)
-    dev_ok = candidates.check_clue("DEV", "Surname of former captain who spoke about commentary", is_person_name=True, name_role=by_ans["DEV"].name_role)
+    dev_ok = candidates.check_clue("DEV", "Surname of former captain who spoke about commentary", is_person_name=True, name_role=by_ans["DEV"].name_role, strict_quality=True)
     assert dev_ok == []
 
-    wasim_bad = candidates.check_clue("WASIM", "Surname of Pakistan legend who discussed cricket fans", is_person_name=True, name_role=by_ans["WASIM"].name_role)
+    wasim_bad = candidates.check_clue("WASIM", "Surname of Pakistan legend who discussed cricket fans", is_person_name=True, name_role=by_ans["WASIM"].name_role, strict_quality=True)
     assert any("first name" in e for e in wasim_bad)
-    wasim_ok = candidates.check_clue("WASIM", "First name of Pakistan legend who discussed cricket fans", is_person_name=True, name_role=by_ans["WASIM"].name_role)
+    wasim_ok = candidates.check_clue("WASIM", "First name of Pakistan legend who discussed cricket fans", is_person_name=True, name_role=by_ans["WASIM"].name_role, strict_quality=True)
     assert wasim_ok == []
+
+
+def test_required_names_and_sheikh_title() -> None:
+    from crossword import news
+
+    art = news.Article(
+        article_id="n1",
+        title="Mamitha Baiju, Nikin Jose, Kamal Haasan, Janhvi Kapoor and Sheikh Hasina",
+        url="https://example.com/n1",
+        source="ex",
+        published_at_utc="2026-12-28T10:00:00Z",
+        published_date="2026-12-28",
+        topic="entertainment",
+        text=(
+            "Actress Mamitha Baiju praised the film. "
+            "Batter Nikin Jose hit a century. "
+            "Veteran Kamal Haasan recalled an early shoot. "
+            "Star Janhvi Kapoor attended the dinner. "
+            "Former leader Sheikh Hasina arrived at the border."
+        ),
+        word_count=260,
+        provider="rss:ex",
+    )
+    pool, rej = candidates.verify_proposals(
+        [
+            {"answer": "BAIJU", "article_id": "n1"},
+            {"answer": "JOSE", "article_id": "n1"},
+            {"answer": "HAASAN", "article_id": "n1"},
+            {"answer": "JANHVI", "article_id": "n1"},
+            {"answer": "SHEIKH", "article_id": "n1"},
+        ],
+        [art],
+        news_date="2026-12-28",
+        strict_quality=True,
+    )
+    assert rej["title_word"] == 1
+    by_ans = {c.answer: c for c in pool}
+    assert set(by_ans) == {"BAIJU", "JOSE", "HAASAN", "JANHVI"}
+    assert by_ans["BAIJU"].name_role == "surname"
+    assert by_ans["JOSE"].name_role == "surname"
+    assert by_ans["HAASAN"].name_role == "surname"
+    assert by_ans["JANHVI"].name_role == "first"
+
+    # Also verify run-final supports --use-v1 and --state-dir CLI flags.
+    from crossword import cli
+    p = cli.build_parser()
+    args_def = p.parse_args(["run-final"])
+    assert args_def.use_v1 is False and args_def.state_dir is None
+    args_v1 = p.parse_args(["run-final", "--use-v1"])
+    assert args_v1.use_v1 is True
 
 
 def test_run_dev_v2_cli_exits_without_yes_and_run_final_defaults_to_v2(capsys) -> None:

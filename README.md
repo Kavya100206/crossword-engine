@@ -14,7 +14,22 @@ Keys are read from `GROQ_API_KEY` only (see `.env.example`). Never commit `.env`
 
 ## Data layout (gitignored)
 
-`data/` is not committed (raw article text and LLM caches stay local). On a fresh clone, fetch the 5 dev days first:
+`data/` is not committed (raw article text and LLM caches stay local).
+
+### Reproducing the 5 dev rounds offline (using local replay bundle)
+
+If you have the local gitignored replay bundle `data/dev_replay_bundle.tar.gz` (articles, pools, and LLM cache for `2026-12-25..29`):
+
+```zsh
+mkdir -p data
+tar -xzf data/dev_replay_bundle.tar.gz -C data
+.venv/bin/python -m crossword baseline --yes --fresh
+.venv/bin/python -m crossword run-dev --yes --fresh
+```
+
+### Fetching fresh days online
+
+On a machine without `data/dev_replay_bundle.tar.gz`, fetch days first (note: direct publisher RSS feeds roll off after roughly 5-7 days, so historical dev days cannot be re-fetched later):
 
 ```zsh
 .venv/bin/python -m crossword fetch --days 2026-12-25 2026-12-26 2026-12-27 2026-12-28 2026-12-29 --max-per-topic 25
@@ -50,7 +65,7 @@ Each `snapshot` refuses days that are already seen or not ended + 30 minutes IST
 - `baseline`: learning off, uses `creator_state/round_0`, writes `logs/baseline/` and `logs/baseline_log.{json,md}`.
 - `run-dev` (v1): learning on, uses `creator_state/round_0..5`, writes `logs/dev/` and `logs/improvement_log.{json,md}`.
 - `run-dev-v2`: adaptive `help_level` (0/1/2) on, uses `creator_state/v2/`, writes `logs/dev_v2/` and `logs/improvement_log_v2.{json,md}`.
-- `run-final`: uses `creator_state/v2/round_5` (learning off), loads days via `load_day_for_final`, writes `submission/final-1..3.json`.
+- `run-final`: uses `creator_state/v2/round_5` by default (pass `--use-v1` to use `creator_state/round_5`, or `--state-dir <path>`), learning off, strict quality checks ON, loads days via `load_day_for_final`, writes `submission/final-1..3.json`.
 
 ## Frozen player
 
