@@ -119,6 +119,7 @@ def run_suite(
     sleep_fn: Callable[[float], None] = time.sleep,
     counters_path: Path | None = None,
     operation_name: str = "baseline",
+    adaptive_help_level: bool = False,
 ) -> tuple[int, list[dict[str, Any]]]:
     """Run rounds sequentially with full disk-cache resume and rate-limit pause/wait."""
     fp = verify_frozen_player(cfg)
@@ -181,12 +182,24 @@ def run_suite(
                 last_pred.update(pred)
                 return lay, styles
 
+            def _clue_call(reqs: list[Any]) -> dict[str, str]:
+                if dm.policy.help_level == 0:
+                    return candidates.generate_clues(
+                        reqs, client=llm_client, model=cfg.llm.creator_model, batch_size=6, pace=True
+                    )
+                return candidates.generate_clues(
+                    reqs,
+                    client=llm_client,
+                    model=cfg.llm.creator_model,
+                    batch_size=6,
+                    pace=True,
+                    help_level=dm.policy.help_level,
+                )
+
             verified = candidates.build_verified_puzzle_layout(
                 pool=pool,
                 choose_layout_fn=choose_fn,
-                clue_fn=lambda reqs: candidates.generate_clues(
-                    reqs, client=llm_client, model=cfg.llm.creator_model, batch_size=6, pace=True
-                ),
+                clue_fn=_clue_call,
                 judge_fn=lambda items: candidates.judge_clues(
                     items, client=llm_client, model=cfg.llm.creator_model, pace=True
                 ),
@@ -254,6 +267,7 @@ def run_suite(
                     sleep_fn=sleep_fn,
                     counters_path=counters_path,
                     operation_name=operation_name,
+                    adaptive_help_level=adaptive_help_level,
                 )
             print(
                 f"PAUSED on rate limit ({exc.model}, retry_after={exc.retry_after_s}s). "
@@ -280,6 +294,8 @@ def run_suite(
         cell_deltas: dict[str, Any] = {}
         cal_error: dict[str, float] = {}
         censored_count = 0
+        help_before = dm.policy.help_level
+        help_after = help_before
         change_summary = "learning off (frozen round-0 state)"
         if learning:
             word_meta = {w["answer"]: (by_ans[w["answer"]].tier, verified.styles[w["answer"]]) for w in puzzle["words"]}
@@ -299,6 +315,10 @@ def run_suite(
                 cal_error = upd["calibration_error"]
                 censored_count = upd["censored_count"]
                 change_summary = upd["plain_summary"]
+                if adaptive_help_level:
+                    dm, hl_reason = model.update_help_level(dm, solves)
+                    help_after = dm.policy.help_level
+                    change_summary = f"{change_summary} {hl_reason}"
                 dm.save(state_dir.parent / f"round_{dm.version}")
 
         entry = {
@@ -322,6 +342,9 @@ def run_suite(
             "live_calls": llm_client.stats.live_calls - before_calls,
             "total_tokens": llm_client.stats.total_tokens - before_toks,
         }
+        if adaptive_help_level or help_before != 0 or help_after != 0:
+            entry["help_level_used"] = help_before
+            entry["help_level_next"] = help_after
         entries.append(entry)
         recent_answers.update(w["answer"] for w in puzzle["words"])
         logs.write_log(entries, log_json_path, log_md_path, title=title)
@@ -439,12 +462,24 @@ def run_final(
                 last_pred.update(pred)
                 return lay, styles
 
+            def _clue_call(reqs: list[Any]) -> dict[str, str]:
+                if dm.policy.help_level == 0:
+                    return candidates.generate_clues(
+                        reqs, client=llm_client, model=cfg.llm.creator_model, batch_size=6, pace=True
+                    )
+                return candidates.generate_clues(
+                    reqs,
+                    client=llm_client,
+                    model=cfg.llm.creator_model,
+                    batch_size=6,
+                    pace=True,
+                    help_level=dm.policy.help_level,
+                )
+
             verified = candidates.build_verified_puzzle_layout(
                 pool=pool,
                 choose_layout_fn=choose_fn,
-                clue_fn=lambda reqs: candidates.generate_clues(
-                    reqs, client=llm_client, model=cfg.llm.creator_model, batch_size=6, pace=True
-                ),
+                clue_fn=_clue_call,
                 judge_fn=lambda items: candidates.judge_clues(
                     items, client=llm_client, model=cfg.llm.creator_model, pace=True
                 ),

@@ -55,15 +55,19 @@ class Policy:
     reserve_count: int = DEFAULT_RESERVES
     mc_runs: int = 500
     notes: str = "Round-0 design guesses (strength=4, indirect=direct-0.20)."
+    help_level: int = 0
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "band": list(self.band),
             "target": self.target,
             "reserve_count": self.reserve_count,
             "mc_runs": self.mc_runs,
             "notes": self.notes,
         }
+        if self.help_level != 0:
+            out["help_level"] = self.help_level
+        return out
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Policy":
@@ -74,6 +78,7 @@ class Policy:
             reserve_count=int(data.get("reserve_count", DEFAULT_RESERVES)),
             mc_runs=int(data.get("mc_runs", 500)),
             notes=str(data.get("notes", "")),
+            help_level=int(data.get("help_level", 0)),
         )
 
 
@@ -206,6 +211,32 @@ def predict_layout(
             band=dm.policy.band,
         )
     return out
+
+
+def update_help_level(dm: DifficultyModel, solves: dict[str, int]) -> tuple[DifficultyModel, str]:
+    """V2 adaptive rule: mean solves < 5 raises help_level (+1, max 2); > 6 lowers (-1, min 0)."""
+    updated = dm.copy()
+    mean_s = sum(solves.values()) / len(solves) if solves else 0.0
+    before = dm.policy.help_level
+    after = before
+    if mean_s < 5.0:
+        after = min(2, before + 1)
+    elif mean_s > 6.0:
+        after = max(0, before - 1)
+    updated.policy.help_level = after
+
+    desc = {
+        0: "v1 default clues",
+        1: "direct clues + named anchor",
+        2: "direct clues + named anchor + plain description",
+    }
+    if after > before:
+        reason = f"mean solves {mean_s:.2f}/8 (< 5.0), so help_level raised {before} -> {after} ({desc[after]})."
+    elif after < before:
+        reason = f"mean solves {mean_s:.2f}/8 (> 6.0), so help_level lowered {before} -> {after} ({desc[after]})."
+    else:
+        reason = f"mean solves {mean_s:.2f}/8 (kept help_level at {before}: {desc[before]})."
+    return updated, reason
 
 
 def update_from_round(

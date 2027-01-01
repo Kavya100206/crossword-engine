@@ -44,18 +44,20 @@ def choose_layout_and_styles(
     best_styles: dict[str, str] = {}
     best_pred: dict[str, dict[str, float]] = {}
 
+    force_direct = dm.policy.help_level >= 1
     for idx, lay in enumerate(layouts):
         lay_seed = seed + idx * 17
         styles = {w.answer: "direct" for w in lay.words}
         cur_score, _ = _layout_score(lay, by_answer, styles, dm, lay_seed, search_runs, recent_answers)
-        # Single greedy coordinate pass over each word's clue style.
-        for w in lay.words:
-            alt = dict(styles)
-            alt[w.answer] = "indirect"
-            alt_score, _ = _layout_score(lay, by_answer, alt, dm, lay_seed, search_runs, recent_answers)
-            if alt_score > cur_score:
-                styles = alt
-                cur_score = alt_score
+        if not force_direct:
+            # Single greedy coordinate pass over each word's clue style (v1 / help_level=0).
+            for w in lay.words:
+                alt = dict(styles)
+                alt[w.answer] = "indirect"
+                alt_score, _ = _layout_score(lay, by_answer, alt, dm, lay_seed, search_runs, recent_answers)
+                if alt_score > cur_score:
+                    styles = alt
+                    cur_score = alt_score
 
         final_score, final_pred = _layout_score(lay, by_answer, styles, dm, lay_seed, runs, recent_answers)
         if final_score > best_score:

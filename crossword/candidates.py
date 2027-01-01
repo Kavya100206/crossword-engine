@@ -541,23 +541,17 @@ def propose_candidates(
     return pool, rejections, usage
 
 
-def generate_clues(
-    requests_list: Sequence[tuple[WordCandidate, str]],
-    client: llm.GroqClient,
-    model: str,
-    batch_size: int = 6,
-    pace: bool = True,
-) -> dict[str, str]:
-    """Generate clues only for requested words in their assigned style (direct|indirect)."""
-    out: dict[str, str] = {}
-    for start in range(0, len(requests_list), batch_size):
-        chunk = requests_list[start : start + batch_size]
-        expected = [c.answer for c, _ in chunk]
+def build_clue_prompt(
+    chunk: Sequence[tuple[WordCandidate, str]],
+    help_level: int = 0,
+) -> str:
+    """Build clue prompt; help_level=0 matches the exact v1 prompt string bit-for-bit."""
+    if help_level == 0:
         items_text = "\n".join(
             f"- answer: {c.answer} | len: {len(c.answer)} | style: {style} | person_name: {'yes' if c.is_person_name else 'no'}\n  passage: {c.passage}"
             for c, style in chunk
         )
-        prompt = (
+        return (
             "Write ONE concise crossword clue per answer below using ONLY the given body passage.\n"
             "Styles:\n"
             "- direct: clear factual reference to the passage wording.\n"
@@ -573,6 +567,52 @@ def generate_clues(
             'Return ONLY valid JSON: {"clues": [{"answer": "WORD", "clue": "..."}]}\n\n'
             + items_text
         )
+
+    # Levels 1 and 2 always use direct style only and may use the headline for a named anchor.
+    extra_lines = [
+        "- Help level 1: INCLUDE a named person, team, place, or event from the passage or headline without revealing any answer."
+    ]
+    if help_level >= 2:
+        extra_lines.append(
+            "- Help level 2: ALSO include a plain everyday description of what the answer is (e.g. city, bowler, film, festival, minister)."
+        )
+    items_text = "\n".join(
+        f"- answer: {c.answer} | len: {len(c.answer)} | style: direct | person_name: {'yes' if c.is_person_name else 'no'} | headline: {c.source_title}\n  passage: {c.passage}"
+        for c, _ in chunk
+    )
+    return (
+        "Write ONE concise direct crossword clue per answer below using ONLY the given body passage and headline.\n"
+        "Styles:\n"
+        "- direct: clear factual reference to the passage wording.\n"
+        "Help level rules:\n"
+        + "\n".join(extra_lines)
+        + "\nHard rules:\n"
+        "- 20 to 110 characters per clue, plain ASCII punctuation.\n"
+        "- Do NOT include the answer letters consecutively anywhere in the clue (even inside another word!).\n"
+        "- Do NOT write near-copies of the headline.\n"
+        "- If person_name is yes (part of a person's name), your clue MUST plainly include 'first name' or 'surname' (no clever wordplay).\n"
+        "- Do NOT add any descriptive detail, location, adjective, or cause that the passage does not explicitly state.\n"
+        "- Copy every role, title, action, and number accurately from the passage (do not swap people or titles).\n"
+        "- Avoid undated stale words: current, latest, new, now, today, yesterday, tomorrow.\n"
+        'Return ONLY valid JSON: {"clues": [{"answer": "WORD", "clue": "..."}]}\n\n'
+        + items_text
+    )
+
+
+def generate_clues(
+    requests_list: Sequence[tuple[WordCandidate, str]],
+    client: llm.GroqClient,
+    model: str,
+    batch_size: int = 6,
+    pace: bool = True,
+    help_level: int = 0,
+) -> dict[str, str]:
+    """Generate clues only for requested words in their assigned style (direct|indirect)."""
+    out: dict[str, str] = {}
+    for start in range(0, len(requests_list), batch_size):
+        chunk = requests_list[start : start + batch_size]
+        expected = [c.answer for c, _ in chunk]
+        prompt = build_clue_prompt(chunk, help_level=help_level)
         parsed, res = client.chat_json(
             model=model,
             messages=[{"role": "user", "content": prompt}],
