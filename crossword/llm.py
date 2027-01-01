@@ -70,6 +70,7 @@ class ChatResult:
     completion_tokens: int
     total_tokens: int
     rate_limits: dict[str, str] = field(default_factory=dict)
+    cache_path: Path | None = None
 
 
 PostFn = Callable[[str, dict[str, str], dict[str, Any]], HttpResponse]
@@ -215,6 +216,7 @@ class GroqClient:
                 completion_tokens=0,
                 total_tokens=0,
                 rate_limits=cached.get("rate_limits", {}),
+                cache_path=cache_path,
             )
 
         api_key = self._require_key()
@@ -270,6 +272,7 @@ class GroqClient:
                     completion_tokens=comp_t,
                     total_tokens=total_t,
                     rate_limits=limits,
+                    cache_path=cache_path,
                 )
 
             retryable = resp.status_code == 429 or 500 <= resp.status_code < 600
@@ -344,5 +347,14 @@ class GroqClient:
             response_format=response_format,
             extra_params=extra_params,
         )
-        parsed2 = json.loads(_strip_json_fences(res2.content))
-        return validator(parsed2), res2
+        try:
+            parsed2 = json.loads(_strip_json_fences(res2.content))
+            return validator(parsed2), res2
+        except (json.JSONDecodeError, ValueError, TypeError):
+            for path in (res.cache_path, res2.cache_path):
+                if path is not None:
+                    try:
+                        path.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+            raise

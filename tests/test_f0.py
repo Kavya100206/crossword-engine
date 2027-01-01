@@ -218,6 +218,27 @@ def test_json_helper_fails_after_one_repair(tmp_path: Path) -> None:
             validator=validate,
         )
     assert client.stats.live_calls == 2
+    # Both invalid cache files MUST be deleted so a rerun can try again!
+    assert list((tmp_path / "cache").glob("*.json")) == []
+
+    # Next identical call hits HTTP fresh instead of re-reading broken cache.
+    fresh_replies = iter(['{"answer": "WICKET"}'])
+    client._post_fn = lambda url, headers, payload: llm.HttpResponse(
+        status_code=200,
+        headers={},
+        body={
+            "choices": [{"message": {"content": next(fresh_replies)}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+        },
+    )
+    out, res = client.chat_json(
+        model="openai/gpt-oss-120b",
+        messages=[{"role": "user", "content": "give answer"}],
+        validator=validate,
+    )
+    assert out == {"answer": "WICKET"}
+    assert res.cached is False
+    assert client.stats.live_calls == 3
 
 
 def test_estimate_defaults_and_last_run(tmp_path: Path) -> None:

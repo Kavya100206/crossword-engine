@@ -215,6 +215,25 @@ def _cmd_run_dev(cfg: config.AppConfig, yes: bool) -> int:
     return code
 
 
+def _cmd_run_final(cfg: config.AppConfig, yes: bool) -> int:
+    ok, msg = budget.check_yes_gate("run-final", num_days=len(cfg.dates.final_days), yes=yes)
+    print(msg)
+    per_model = loop.estimate_suite_cost(cfg, cfg.dates.final_days)
+    remaining = loop.read_remaining_quota()
+    print("Per-model estimate vs remaining quota:")
+    for m, est in per_model.items():
+        rem = remaining.get(m, "unknown")
+        print(f"  - {m}: ~{est['calls']} calls / ~{est['tokens']:,} tok | last remaining: {rem}")
+    if not ok:
+        return 2
+    try:
+        code, _ = loop.run_final(cfg=cfg)
+    except (ValueError, FileNotFoundError) as exc:
+        print(f"ERROR {exc}")
+        return 1
+    return code
+
+
 def _cmd_gated(operation: str, cfg: config.AppConfig, yes: bool, not_ready_msg: str) -> int:
     ok, msg = budget.check_yes_gate(operation, num_days=len(cfg.dates.dev_days), yes=yes)
     print(msg)
@@ -253,6 +272,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_base = sub.add_parser("baseline", help="Run frozen baseline on dev days (requires --yes)")
     p_base.add_argument("--yes", action="store_true")
 
+    p_final = sub.add_parser("run-final", help="Run 3 unseen complete final days using round_5 (requires --yes)")
+    p_final.add_argument("--yes", action="store_true")
+
     p_held = sub.add_parser("compare-heldout", help="Compare round_0 vs round_5 on held-out 2026-12-30 (requires --yes)")
     p_held.add_argument("--day", default="2026-12-30")
     p_held.add_argument("--yes", action="store_true")
@@ -279,6 +301,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_run_dev(cfg, yes=args.yes)
     if args.command == "baseline":
         return _cmd_baseline(cfg, yes=args.yes)
+    if args.command == "run-final":
+        return _cmd_run_final(cfg, yes=args.yes)
     if args.command == "compare-heldout":
         return _cmd_compare_heldout(cfg, yes=args.yes, day=args.day)
     return 1

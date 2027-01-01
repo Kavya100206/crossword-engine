@@ -342,3 +342,216 @@ def run_suite(
         counters_path.parent.mkdir(parents=True, exist_ok=True)
         counters_path.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
     return 0, entries
+
+
+def run_final(
+    cfg: config.AppConfig,
+    days: Sequence[str] | None = None,
+    state_dir: Path = Path("creator_state/round_5"),
+    out_dir: Path = Path("submission"),
+    log_json_path: Path = Path("logs/final_log.json"),
+    log_md_path: Path = Path("logs/final_log.md"),
+    pools_dir: Path = DEFAULT_POOLS_DIR,
+    snapshots_dir: Path = news.DEFAULT_SNAPSHOTS_DIR,
+    articles_dir: Path = DEFAULT_ARTICLES_DIR,
+    seen_days_path: Path = news.DEFAULT_SEEN_DAYS_PATH,
+    client: llm.GroqClient | None = None,
+    wait_on_limit_max_s: float = 900.0,
+    sleep_fn: Callable[[float], None] = time.sleep,
+    now_ist: Any | None = None,
+) -> tuple[int, list[dict[str, Any]]]:
+    """Run final 3 unseen complete days with frozen round_5 state and learning OFF."""
+    fp = verify_frozen_player(cfg)
+    commit_hash = current_code_commit()
+    target_days = list(days or cfg.dates.final_days)
+    dm = model.DifficultyModel.load(state_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    existing_list: list[dict[str, Any]] = []
+    if log_json_path.exists():
+        existing_list = json.loads(log_json_path.read_text(encoding="utf-8"))
+    existing_by_round = {int(e["round"]): e for e in existing_list}
+
+    # Preflight ALL unfinished days BEFORE making any LLM call.
+    finished_puzzles: dict[int, dict[str, Any]] = {}
+    loaded_articles: dict[str, list[news.Article]] = {}
+    for idx, day in enumerate(target_days, start=1):
+        out_path = out_dir / f"final-{idx}.json"
+        if out_path.exists():
+            saved = json.loads(out_path.read_text(encoding="utf-8"))
+            if (
+                saved.get("puzzle_id") == f"final-{idx}"
+                and saved.get("news_date") == day
+                and not check_puzzle(saved)
+            ):
+                finished_puzzles[idx] = saved
+                continue
+        # Raises ValueError / FileNotFoundError if seen, incomplete, or missing.
+        loaded_articles[day] = news.load_day_for_final(
+            day,
+            snapshots_dir=snapshots_dir,
+            articles_dir=articles_dir,
+            seen_days_path=seen_days_path,
+            min_words=cfg.min_article_words,
+            now_ist=now_ist,
+        )
+
+    llm_client = client or llm.GroqClient(
+        cache_dir=cfg.llm.cache_dir,
+        base_url=cfg.llm.base_url,
+        timeout_s=cfg.llm.timeout_s,
+        max_retries=cfg.llm.max_retries,
+    )
+
+    entries: list[dict[str, Any]] = []
+    recent_answers: set[str] = set()
+    title = "Final Run Log (round_5 frozen, learning off)"
+
+    for idx, day in enumerate(target_days, start=1):
+        puzzle_id = f"final-{idx}"
+        out_path = out_dir / f"{puzzle_id}.json"
+        if idx in finished_puzzles:
+            print(f"SKIP {puzzle_id} ({day}): already completed and PASS checker.")
+            saved = finished_puzzles[idx]
+            recent_answers.update(w["answer"] for w in saved["words"])
+            if idx in existing_by_round:
+                entries.append(existing_by_round[idx])
+            continue
+
+        before_calls = llm_client.stats.live_calls
+        before_toks = llm_client.stats.total_tokens
+        arts = loaded_articles[day]
+        try:
+            pool = _load_or_build_pool(day, arts, cfg, llm_client, pools_dir)
+            by_ans = {c.answer: c for c in pool}
+            last_pred: dict[str, dict[str, float]] = {}
+
+            def choose_fn(lays: list[Any]) -> tuple[Any, dict[str, str]]:
+                lay, styles, pred = creator.choose_layout_and_styles(
+                    lays,
+                    by_ans,
+                    dm,
+                    seed=cfg.seed + idx * 101,
+                    n_runs=dm.policy.mc_runs,
+                    recent_answers=recent_answers,
+                )
+                last_pred.clear()
+                last_pred.update(pred)
+                return lay, styles
+
+            verified = candidates.build_verified_puzzle_layout(
+                pool=pool,
+                choose_layout_fn=choose_fn,
+                clue_fn=lambda reqs: candidates.generate_clues(
+                    reqs, client=llm_client, model=cfg.llm.creator_model, batch_size=6, pace=True
+                ),
+                judge_fn=lambda items: candidates.judge_clues(
+                    items, client=llm_client, model=cfg.llm.creator_model, pace=True
+                ),
+                seed=cfg.seed + idx * 101,
+                k=15,
+                topic_quotas=TOPIC_QUOTAS,
+                max_loops=3,
+                extra_loops=3,
+            )
+
+            puzzle = creator.assemble_puzzle(
+                puzzle_id=puzzle_id,
+                news_date=day,
+                layout=verified.layout,
+                clues=verified.clues,
+                styles=verified.styles,
+                by_answer=by_ans,
+            )
+            pub = creator.puzzle_public(puzzle)
+            answers = {w["id"]: w["answer"] for w in puzzle["words"]}
+
+            plays: list[dict[str, Any]] = []
+            for persona in logs.PERSONAS:
+                corpus = player.build_corpus(arts, persona)
+                res = player.play_puzzle(
+                    puzzle_pub=pub,
+                    persona=persona,
+                    corpus=corpus,
+                    client=llm_client,
+                    model=cfg.llm.player_model,
+                    answer_checker=lambda wid, guess: guess == answers[wid],
+                    theta=cfg.player_theta,
+                )
+                plays.append(res["play"])
+
+            puzzle["plays"] = plays
+            errs = check_puzzle(puzzle)
+            if errs:
+                raise RuntimeError(f"final puzzle {puzzle_id} ({day}) failed checker: {errs}")
+        except llm.RateLimitPauseError as exc:
+            if exc.retry_after_s is not None and exc.retry_after_s <= wait_on_limit_max_s:
+                print(f"RATE LIMIT on {exc.model}; waiting {exc.retry_after_s:.0f}s then resuming...")
+                sleep_fn(exc.retry_after_s + 2.0)
+                return run_final(
+                    cfg=cfg,
+                    days=target_days,
+                    state_dir=state_dir,
+                    out_dir=out_dir,
+                    log_json_path=log_json_path,
+                    log_md_path=log_md_path,
+                    pools_dir=pools_dir,
+                    snapshots_dir=snapshots_dir,
+                    articles_dir=articles_dir,
+                    seen_days_path=seen_days_path,
+                    client=llm_client,
+                    wait_on_limit_max_s=wait_on_limit_max_s,
+                    sleep_fn=sleep_fn,
+                    now_ist=now_ist,
+                )
+            print(
+                f"PAUSED on rate limit ({exc.model}, retry_after={exc.retry_after_s}s). "
+                "Re-run the exact same command to resume from cache."
+            )
+            logs.write_log(entries, log_json_path, log_md_path, title=title)
+            return 3, entries
+
+        # Write puzzle and mark day seen ONLY after checker passes.
+        out_path.write_text(json.dumps(puzzle, indent=2, ensure_ascii=False), encoding="utf-8")
+        news.mark_day_seen(day, reason="final", path=seen_days_path)
+
+        solves = {p["persona"]: int(p["words_solved"]) for p in plays}
+        gave_up = {p["persona"]: bool(p["gave_up"]) for p in plays}
+        pred_means = {p: float(last_pred[p]["mean_solves"]) for p in logs.PERSONAS}
+        total_dist = sum(abs(solves[p] - cfg.target_center) for p in logs.PERSONAS)
+        in_band = sum(1 for p in logs.PERSONAS if cfg.target_band[0] <= solves[p] <= cfg.target_band[1])
+        comp = {
+            "topics": dict(sorted(Counter(w["topic"] for w in puzzle["words"]).items())),
+            "tiers": dict(sorted(Counter(by_ans[w["answer"]].tier for w in puzzle["words"]).items())),
+            "styles": dict(sorted(Counter(verified.styles.values()).items())),
+        }
+        entry = {
+            "round": idx,
+            "news_date": day,
+            "puzzle_id": puzzle_id,
+            "solves": solves,
+            "gave_up": gave_up,
+            "total_dist_to_target": round(total_dist, 3),
+            "personas_in_band": in_band,
+            "predicted": {p: round(pred_means[p], 3) for p in logs.PERSONAS},
+            "calibration_error": {},
+            "censored_count": 0,
+            "cell_deltas": {},
+            "change_summary": "final run (learning off, frozen round_5 state)",
+            "composition": comp,
+            "judge_loops": verified.loops_used,
+            "judge_rejections": len(verified.rejected_events),
+            "player_fingerprint": fp,
+            "code_commit": commit_hash,
+            "live_calls": llm_client.stats.live_calls - before_calls,
+            "total_tokens": llm_client.stats.total_tokens - before_toks,
+        }
+        entries.append(entry)
+        recent_answers.update(w["answer"] for w in puzzle["words"])
+        logs.write_log(entries, log_json_path, log_md_path, title=title)
+        print(
+            f"{puzzle_id} {day} PASS | spo={solves['sports_fan']} ent={solves['entertainment_fan']} "
+            f"ca={solves['current_affairs_fan']} | in_band={in_band}/3 | "
+            f"calls={entry['live_calls']} tok={entry['total_tokens']}"
+        )
+    return 0, entries
