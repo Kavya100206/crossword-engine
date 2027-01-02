@@ -352,6 +352,40 @@ def test_pick_headline_anchor_words_and_prompt() -> None:
     assert all(w.lower() != "kohli" for w in picked)
     assert "Melbourne" in picked and "Australia" in picked
 
+    # Never picks any other answer in the current grid.
+    picked_f = v3.pick_headline_anchor_words(cand, k=2, forbidden_answers=["KOHLI", "MELBOURNE", "AUSTRALIA"])
+    assert all(w.lower() not in {"kohli", "melbourne", "australia"} for w in picked_f)
+
+    # Skips vague words like pleasant, morning, across, millions; prefers names over common words.
+    vague_cand = _make_cand(
+        "MODI",
+        headline="Pleasant morning across millions greets Modi in Varanasi",
+        passage="Crowds in Varanasi welcomed Modi during a pleasant morning across millions.",
+    )
+    picked_v = v3.pick_headline_anchor_words(vague_cand, k=2)
+    assert picked_v[0] == "Varanasi"
+    for bad in ("pleasant", "morning", "across", "millions", "modi"):
+        assert bad not in [w.lower() for w in picked_v]
+
+    # When only 1 good word exists, prompt does not demand 2.
+    one_cand = _make_cand(
+        "MODI",
+        headline="Pleasant morning across millions for Modi in Varanasi",
+        passage="Crowds in Varanasi welcomed Modi during a pleasant morning across millions.",
+    )
+    one_prompt = v3.build_v3_clue_prompt([(one_cand, "high", "")])
+    assert "include if natural" in one_prompt and "Varanasi" in one_prompt
+
+    # When 0 good words exist, returns [] and builds a valid prompt.
+    none_cand = _make_cand(
+        "MODI",
+        headline="Pleasant morning across millions for Modi",
+        passage="A pleasant morning across millions for Modi.",
+    )
+    assert v3.pick_headline_anchor_words(none_cand, k=2) == []
+    none_prompt = v3.build_v3_clue_prompt([(none_cand, "high", "")])
+    assert "none available" in none_prompt
+
     hi_prompt = v3.build_v3_clue_prompt([(cand, "high", "")])
     assert "required_headline_words" in hi_prompt
     for w in picked:
@@ -359,6 +393,32 @@ def test_pick_headline_anchor_words_and_prompt() -> None:
 
     lo_prompt = v3.build_v3_clue_prompt([(cand, "low", "")])
     assert "avoid_headline_words" in lo_prompt
+
+
+def test_v3_offline_allows_one_low_while_live_keeps_two() -> None:
+    pool = _make_pool()
+    by_ans = {c.answer: c for c in pool}
+    lays = grid.build_layouts([c.to_grid_candidate() for c in pool], k=5, seed=42, topic_quotas=v3.TOPIC_QUOTAS)
+    assert lays
+
+    # Strongly favor high-anchor clues (0.75 vs 0.25) so optimal target 5.5 prefers 7 high / 1 low.
+    live_am = v3.AnchorModel(
+        cells={
+            "own|low": v3.model.BetaCell(25, 75),
+            "own|high": v3.model.BetaCell(75, 25),
+            "other|low": v3.model.BetaCell(25, 75),
+            "other|high": v3.model.BetaCell(75, 25),
+        },
+        min_low=2,
+    )
+    _, live_anchors, _ = v3.choose_layout_and_anchors(lays, by_ans, live_am, seed=42)
+    assert sum(1 for v in live_anchors.values() if v == "low") >= 2
+
+    offline_am = live_am.copy()
+    offline_am.min_low = 1
+    _, off_anchors, _ = v3.choose_layout_and_anchors(lays, by_ans, offline_am, seed=42)
+    assert sum(1 for v in off_anchors.values() if v == "low") == 1
+    assert sum(1 for v in off_anchors.values() if v == "high") == 7
 
 
 def test_build_v3_offline_dedupes_and_uses_beta_2_2(tmp_path: Path) -> None:

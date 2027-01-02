@@ -35,6 +35,7 @@
   },
   "deduped_attempts": 232,
   "duplicates_removed": 24,
+  "min_low": 1,
   "model_type": "v3_offline",
   "prior": "Beta(2,2)",
   "raw_attempts": 256,

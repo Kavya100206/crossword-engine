@@ -22,6 +22,7 @@
     }
   },
   "mc_runs": 300,
+  "min_low": 1,
   "model_type": "v3_anchor_4cell",
   "obs_counts": {
     "other|high": 65,

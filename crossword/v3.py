@@ -113,6 +113,7 @@ class AnchorModel:
     band: tuple[int, int] = model.DEFAULT_BAND
     target: float = model.DEFAULT_TARGET
     mc_runs: int = 300
+    min_low: int = MIN_PER_ANCHOR_LEVEL
 
     def __post_init__(self) -> None:
         for k in ANCHOR_CELLS:
@@ -135,6 +136,7 @@ class AnchorModel:
             band=self.band,
             target=self.target,
             mc_runs=self.mc_runs,
+            min_low=self.min_low,
         )
 
     def means(self) -> dict[str, float]:
@@ -147,6 +149,7 @@ class AnchorModel:
             "band": list(self.band),
             "target": self.target,
             "mc_runs": self.mc_runs,
+            "min_low": self.min_low,
             "cells": {k: asdict(self.cells[k]) for k in ANCHOR_CELLS},
             "obs_counts": {k: int(self.obs_counts.get(k, 0)) for k in ANCHOR_CELLS},
         }
@@ -163,6 +166,7 @@ class AnchorModel:
             band=(int(b[0]), int(b[1])),
             target=float(data.get("target", model.DEFAULT_TARGET)),
             mc_runs=int(data.get("mc_runs", 300)),
+            min_low=int(data.get("min_low", MIN_PER_ANCHOR_LEVEL)),
         )
 
     def save(self, directory: Path) -> None:
@@ -229,11 +233,12 @@ def choose_layout_and_anchors(
         penalty = 0.25 * recent_hits - 0.04 * len(topics) - 0.015 * len(sources) - 0.01 * lay.interlocks
         half = len(lay.words) / 2.0
 
-        # Evaluate every allowed count of high-anchor clues k in [2..6] (at least 2 low and 2 high).
+        # Evaluate allowed counts of high-anchor clues: min_high=2, min_low=am.min_low (2 live, 1 v3_offline).
         word_indices = list(range(len(lay.words)))
         lay_candidates: list[tuple[float, float, int, dict[str, str], dict[str, dict[str, float]]]] = []
         order = 0
-        for n_high in range(MIN_PER_ANCHOR_LEVEL, len(lay.words) - MIN_PER_ANCHOR_LEVEL + 1):
+        max_high = len(lay.words) - am.min_low
+        for n_high in range(MIN_PER_ANCHOR_LEVEL, max_high + 1):
             # Sample balanced assignments across topics deterministically.
             high_set_candidates = [word_indices[:n_high], word_indices[-n_high:]]
             for _ in range(2):
@@ -343,41 +348,78 @@ def update_anchor_model(
     }
 
 
-def pick_headline_anchor_words(cand: candidates.WordCandidate, k: int = 2) -> list[str]:
-    """Pick up to k distinctive content words from the headline (never the answer).
+# Vague/filler headline words avoided when picking required anchor hints.
+VAGUE_ANCHOR_WORDS = {
+    "pleasant", "morning", "evening", "afternoon", "night", "across", "millions",
+    "million", "billion", "billions", "thousand", "thousands", "hundred", "hundreds",
+    "week", "weeks", "month", "months", "years", "days", "times", "hours", "minutes",
+    "report", "reports", "story", "stories", "video", "watch", "news", "update",
+    "last", "next", "back", "ahead", "amid", "despite", "against", "around",
+    "between", "through", "during", "without", "within", "among", "near", "inside",
+    "outside", "big", "huge", "major", "minor", "small", "large", "great", "good",
+    "best", "worst", "top", "high", "low", "early", "late", "full", "half", "part",
+    "several", "various", "others", "another", "every", "either", "neither", "told",
+    "calls", "called", "takes", "taken", "gets", "got", "goes", "gone", "comes",
+    "came", "keeps", "kept", "sees", "seen", "gives", "given", "turns", "turned",
+    "shows", "shown", "sets", "puts", "hits", "wins", "loses", "beats", "heads",
+    "leads", "left", "right", "open", "close", "already", "again", "always", "never",
+    "often", "soon", "later", "long", "short", "today", "yesterday", "tomorrow",
+    "latest", "current", "reveal", "reveals", "revealed", "says", "said", "shares",
+}
 
-    Prefers words that also appear in the body passage so the strict judge can verify them.
+
+def pick_headline_anchor_words(
+    cand: candidates.WordCandidate,
+    k: int = 2,
+    forbidden_answers: Sequence[str] = (),
+) -> list[str]:
+    """Pick up to k distinctive content words from the headline.
+
+    Never picks the clue's answer or any other answer in the current grid.
+    Prefers proper names and distinctive nouns present in the body passage over vague words.
+    Returns fewer than k (1 or 0) if not enough good words exist.
     """
-    ans_low = cand.answer.lower()
+    banned = {cand.answer.lower()} | {a.lower() for a in forbidden_answers if a}
     pass_low = set(re.findall(r"[a-z]+", cand.passage.lower()))
     seen: set[str] = set()
-    scored: list[tuple[int, int, int, str]] = []
+    scored: list[tuple[int, int, int, int, str]] = []
     for pos, raw in enumerate(re.findall(r"[A-Za-z]+", cand.source_title)):
         low = raw.lower()
-        if len(low) < 3 or low in ANCHOR_STOPWORDS or low == ans_low or low in seen:
-            continue
-        if ans_low in low or low in ans_low:
+        if (
+            len(low) < 3
+            or low in ANCHOR_STOPWORDS
+            or low in VAGUE_ANCHOR_WORDS
+            or low in seen
+            or any(b in low or low in b for b in banned)
+        ):
             continue
         seen.add(low)
         in_passage = 0 if low in pass_low else 1
-        scored.append((in_passage, -len(low), pos, raw))
+        # Prefer names/acronyms (capitalized mid-headline or all-caps) over common words.
+        is_name = 0 if ((pos > 0 and raw[0].isupper()) or (raw.isupper() and len(raw) >= 3)) else 1
+        scored.append((in_passage, is_name, -len(low), pos, raw))
     scored.sort()
-    return [tok for _, _, _, tok in scored[:k]]
+    return [tok for _, _, _, _, tok in scored[:k]]
 
 
 def build_v3_clue_prompt(
     chunk: Sequence[tuple[candidates.WordCandidate, str, str]],  # (cand, target_anchor, feedback)
+    forbidden_answers: Sequence[str] = (),
 ) -> str:
     items_text = []
     for cand, target_anchor, feedback in chunk:
         role_tag = f" (role={cand.name_role})" if cand.name_role else ""
         fb_tag = f"\n  retry_feedback: {feedback}" if feedback else ""
         if target_anchor == "high":
-            req_words = pick_headline_anchor_words(cand, k=2)
-            req_str = ", ".join(req_words) if req_words else "(pick 2 distinctive headline words)"
-            anchor_line = f"  required_headline_words (MUST include verbatim, never the answer): {req_str}"
+            req_words = pick_headline_anchor_words(cand, k=2, forbidden_answers=forbidden_answers)
+            if len(req_words) >= 2:
+                anchor_line = f"  required_headline_words (MUST include both verbatim, never any grid answer): {', '.join(req_words)}"
+            elif len(req_words) == 1:
+                anchor_line = f"  required_headline_words (include if natural, never any grid answer): {req_words[0]}"
+            else:
+                anchor_line = "  required_headline_words: (none available; write a normal clue)"
         else:
-            avoid_words = pick_headline_anchor_words(cand, k=6)
+            avoid_words = pick_headline_anchor_words(cand, k=6, forbidden_answers=forbidden_answers)
             avoid_str = ", ".join(avoid_words) if avoid_words else "(none)"
             anchor_line = f"  avoid_headline_words (do NOT use these): {avoid_str}"
         items_text.append(
@@ -390,7 +432,7 @@ def build_v3_clue_prompt(
     return (
         "Write ONE natural, concise crossword clue per answer below using the given body passage.\n"
         "Anchor rules:\n"
-        "- target_anchor=high: MUST naturally include both required_headline_words verbatim (never the answer), total 2-3 shared content words with headline.\n"
+        "- target_anchor=high: naturally include the listed required_headline_words verbatim (if 1 or none listed, that is fine); never include any grid answer.\n"
         "- target_anchor=low: avoid_headline_words so the clue shares 0-1 content words with the headline.\n"
         "- NEVER share 4 or more content words with the headline.\n"
         "- NEVER copy more than 3 consecutive words from the headline.\n"
@@ -412,12 +454,13 @@ def generate_v3_clues(
     model_name: str,
     batch_size: int = 6,
     pace: bool = True,
+    forbidden_answers: Sequence[str] = (),
 ) -> dict[str, str]:
     out: dict[str, str] = {}
     for start in range(0, len(reqs), batch_size):
         chunk = reqs[start : start + batch_size]
         expected = [c.answer for c, _, _ in chunk]
-        prompt = build_v3_clue_prompt(chunk)
+        prompt = build_v3_clue_prompt(chunk, forbidden_answers=forbidden_answers)
         parsed, res = client.chat_json(
             model=model_name,
             messages=[{"role": "user", "content": prompt}],
@@ -456,6 +499,7 @@ def build_verified_v3_layout(
     max_loops: int = 4,
     extra_loops: int = 3,
     enforce_anchor_target: bool = False,
+    clue_answers_ref: list[str] | None = None,
 ) -> V3VerifiedResult:
     """Build v3 layout keeping all quality & judge checks; missing anchor target never retries/swaps by default."""
     filtered = [
@@ -499,6 +543,8 @@ def build_verified_v3_layout(
             lays, by_answer, am, seed=seed + loop_idx * 17, recent_answers=recent_answers
         )
         answers = [w.answer for w in chosen.words]
+        if clue_answers_ref is not None:
+            clue_answers_ref[:] = answers
 
         # Clue words not yet verified for this layout (or violating new layout cross-answer check).
         need_clue: list[tuple[candidates.WordCandidate, str, str]] = []
@@ -693,13 +739,22 @@ def _run_one_v3_puzzle(
     before_calls = llm_client.stats.live_calls
     before_toks = llm_client.stats.total_tokens
 
+    grid_answers_ref: list[str] = []
     verified = build_verified_v3_layout(
         pool=pool,
         am=am,
-        clue_fn=lambda reqs: generate_v3_clues(reqs, client=llm_client, model_name=cfg.llm.creator_model, batch_size=6, pace=True),
+        clue_fn=lambda reqs: generate_v3_clues(
+            reqs,
+            client=llm_client,
+            model_name=cfg.llm.creator_model,
+            batch_size=6,
+            pace=True,
+            forbidden_answers=grid_answers_ref,
+        ),
         judge_fn=lambda items: candidates.judge_clues(items, client=llm_client, model=cfg.llm.creator_model, pace=True),
         seed=seed,
         recent_answers=recent_answers,
+        clue_answers_ref=grid_answers_ref,
     )
     puzzle = creator.assemble_puzzle(
         puzzle_id=puzzle_id,
@@ -993,6 +1048,7 @@ def build_v3_offline_state(
                         solved_by_cell[ckey] += 1
 
     am.version = 1
+    am.min_low = 1
     am.save(out_dir)
     cell_summary = {
         k: {
@@ -1008,6 +1064,7 @@ def build_v3_offline_state(
     summary = {
         "model_type": "v3_offline",
         "prior": "Beta(2,2)",
+        "min_low": 1,
         "sources": files_read,
         "raw_attempts": raw_attempts,
         "deduped_attempts": deduped_attempts,
