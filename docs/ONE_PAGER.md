@@ -31,7 +31,7 @@ All 10 puzzles pass `starter/check_puzzle.py` and replay offline with 0 live cal
 - **`SHARK` (7A):** Awkward wording (*"bite of the bull that injured Pearson"* drops *"shark"*, nudging `current_affairs_fan` to guess `SCARR`).
 - **`ROBINSON` (1D):** Mild compression (*"after a rain-delayed Test"* for rain delays during the innings).
 
-`final-2` (`2027-01-01`) and `final-3` (`2027-01-02`) are not run yet.
+`final-2` (`2027-01-01`) and `final-3` (`2027-01-02`) are not run yet. The final-run retry limit was raised from 6 total loops to 11 after `final-2` could not fill 8 words; quality rules were unchanged.
 
 ## Experiments Not Used in the Finals
 

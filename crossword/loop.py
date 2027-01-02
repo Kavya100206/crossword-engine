@@ -605,7 +605,7 @@ def run_final(
                 k=15,
                 topic_quotas=TOPIC_QUOTAS,
                 max_loops=3,
-                extra_loops=3,
+                extra_loops=8,
                 strict_quality=True,
             )
 
