@@ -113,7 +113,7 @@ Finished `final-1..3.json` puzzles are skipped on rerun.
 | `submission/` | Final puzzle JSON files (`final-1.json` so far) |
 | `starter/` | Provided puzzle checker (`check_puzzle.py`) |
 | `tests/` | Offline unit, isolation, and player-freeze tests |
-| `docs/` | One-page report (`ONE_PAGER.md`) and design docs |
+| `docs/` | One-page report (`ONE_PAGER.md`) |
 
 ## Limitations and unused experiments
 

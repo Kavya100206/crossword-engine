@@ -5,3 +5,11 @@ __pycache__/
 .pytest_cache/
 .venv/
 .DS_Store
+AGENTS.md
+docs/*
+!docs/ONE_PAGER.md
+logs/f[0-9]_*
+logs/*superseded*
+logs/last_run_counters.json
+logs/v2_probe_*
+starter/assignment.pdf
