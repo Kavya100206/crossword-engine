@@ -1,0 +1,248 @@
+{
+  "puzzle_id": "final-2",
+  "news_date": "2027-01-01",
+  "grid": [
+    "##V#C####",
+    "LEAGUES##",
+    "##N#B####",
+    "##G#ASA##",
+    "KHAN##R##",
+    "I#####J##",
+    "O#####U##",
+    "S#VOZINHA",
+    "K########"
+  ],
+  "words": [
+    {
+      "id": "1D",
+      "direction": "down",
+      "row": 1,
+      "col": 3,
+      "answer": "VANGA",
+      "clue": "surname of director who released a melancholic pre-teaser for Spirit",
+      "topic": "entertainment",
+      "source": {
+        "title": "Ram Gopal Varma tears into film industry over Spirit pre-teaser: ‘A resounding slap’",
+        "url": "https://indianexpress.com/article/entertainment/telugu/ram-gopal-varma-takes-dig-at-film-industry-over-spirit-pre-teaser-11029391/",
+        "published_date": "2027-01-01"
+      }
+    },
+    {
+      "id": "2D",
+      "direction": "down",
+      "row": 1,
+      "col": 5,
+      "answer": "CUBA",
+      "clue": "Disrupted flights after a US strike on a naval shipyard left Americans stranded",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Trump says US working to get stranded Americans out of Cuba",
+        "url": "https://www.theguardian.com/us-news/2026/dec/31/trump-cuba-americans-stranded",
+        "published_date": "2027-01-01"
+      }
+    },
+    {
+      "id": "3A",
+      "direction": "across",
+      "row": 2,
+      "col": 1,
+      "answer": "LEAGUES",
+      "clue": "European competitions where surprise contenders are pushing for early-season glory",
+      "topic": "sports",
+      "source": {
+        "title": "The surprise contenders in Europe's top leagues",
+        "url": "https://www.bbc.co.uk/sport/football/articles/cw200zp08yl3o?at_medium=RSS&at_campaign=rss",
+        "published_date": "2027-01-01"
+      }
+    },
+    {
+      "id": "4A",
+      "direction": "across",
+      "row": 4,
+      "col": 5,
+      "answer": "ASA",
+      "clue": "first name of England batter Tribe who needed emergency eye surgery",
+      "topic": "sports",
+      "source": {
+        "title": "How a Christmas eve surgery saved England batter Asa Tribe from losing his eyesight",
+        "url": "https://indianexpress.com/article/sports/cricket/asa-tribe-eye-surgery-saved-eyesight-england-south-africa-test-11029698/",
+        "published_date": "2027-01-01"
+      }
+    },
+    {
+      "id": "5D",
+      "direction": "down",
+      "row": 4,
+      "col": 7,
+      "answer": "ARJUN",
+      "clue": "first name of singer-songwriter who left marketing for music, runner-up in 2024 Breakout Star",
+      "topic": "entertainment",
+      "source": {
+        "title": "Singer-songwriter Arjun Dev on following his musical dreams and his latest single ‘Minsaara kaadhal’",
+        "url": "https://www.thehindu.com/entertainment/music/singer-songwriter-arjun-dev-on-following-his-musical-dreams-and-his-latest-single-minsaara-kaadhal/article71868591.ece",
+        "published_date": "2027-01-01"
+      }
+    },
+    {
+      "id": "6A",
+      "direction": "across",
+      "row": 5,
+      "col": 1,
+      "answer": "KHAN",
+      "clue": "Mayor's surname appears in London fireworks campaign",
+      "topic": "current_affairs",
+      "source": {
+        "title": "London offers ‘message of togetherness’ as world welcomes in new year",
+        "url": "https://www.theguardian.com/lifeandstyle/2027/jan/01/new-year-london-message-of-togetherness-david-attenborough-pope-leo-uae-fireworks",
+        "published_date": "2027-01-01"
+      }
+    },
+    {
+      "id": "6D",
+      "direction": "down",
+      "row": 5,
+      "col": 1,
+      "answer": "KIOSK",
+      "clue": "Band that admits they knew their goal before mastering synthesis",
+      "topic": "entertainment",
+      "source": {
+        "title": "The musicians you need to know in 2027: ‘Leeds-tronica’ duo Kiosk dance with the ghosts of Cabaret Voltaire",
+        "url": "https://www.theguardian.com/culture/2027/jan/01/the-musicians-you-need-to-know-in-2027-leeds-tronica-duo-kiosk-dance-with-the-ghosts-of-cabaret-voltaire",
+        "published_date": "2027-01-01"
+      }
+    },
+    {
+      "id": "7A",
+      "direction": "across",
+      "row": 8,
+      "col": 3,
+      "answer": "VOZINHA",
+      "clue": "surname of 40-year-old goalkeeper who saved Spain's header before half-time",
+      "topic": "sports",
+      "source": {
+        "title": "Guardian Footballer of the Year Vozinha: ‘I always felt I would make it one day’",
+        "url": "https://www.theguardian.com/football/2027/jan/01/guardian-footballer-of-the-year-vozinha-cape-verde-colo-colo-interview",
+        "published_date": "2027-01-01"
+      }
+    }
+  ],
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "4A",
+          "guess": "ASA"
+        },
+        {
+          "word": "7A",
+          "guess": "VOZINHA"
+        },
+        {
+          "word": "1D",
+          "guess": "VANGA"
+        },
+        {
+          "word": "2D",
+          "guess": "CUBA"
+        },
+        {
+          "word": "3A",
+          "guess": "LEAGUES"
+        },
+        {
+          "word": "5D",
+          "guess": "ARJUN"
+        },
+        {
+          "word": "6D",
+          "guess": ""
+        },
+        {
+          "word": "6A",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 6
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "1D",
+          "guess": "VANGA"
+        },
+        {
+          "word": "4A",
+          "guess": "ASA"
+        },
+        {
+          "word": "5D",
+          "guess": "ARJUN"
+        },
+        {
+          "word": "2D",
+          "guess": "CUBA"
+        },
+        {
+          "word": "3A",
+          "guess": "LEAGUES"
+        },
+        {
+          "word": "6D",
+          "guess": "KIOSK"
+        },
+        {
+          "word": "6A",
+          "guess": ""
+        },
+        {
+          "word": "7A",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 6
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "4A",
+          "guess": "ASA"
+        },
+        {
+          "word": "6A",
+          "guess": "KHAN"
+        },
+        {
+          "word": "1D",
+          "guess": "VANGA"
+        },
+        {
+          "word": "2D",
+          "guess": "CUBA"
+        },
+        {
+          "word": "3A",
+          "guess": "LEAGUES"
+        },
+        {
+          "word": "5D",
+          "guess": "ARJUN"
+        },
+        {
+          "word": "6D",
+          "guess": ""
+        },
+        {
+          "word": "7A",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 6
+    }
+  ]
+}

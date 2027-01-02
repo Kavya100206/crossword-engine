@@ -44,5 +44,51 @@
     "code_commit": "cf3663a",
     "live_calls": 29,
     "total_tokens": 46664
+  },
+  {
+    "round": 2,
+    "news_date": "2027-01-01",
+    "puzzle_id": "final-2",
+    "solves": {
+      "sports_fan": 6,
+      "entertainment_fan": 6,
+      "current_affairs_fan": 6
+    },
+    "gave_up": {
+      "sports_fan": false,
+      "entertainment_fan": false,
+      "current_affairs_fan": false
+    },
+    "total_dist_to_target": 1.5,
+    "personas_in_band": 3,
+    "predicted": {
+      "sports_fan": 4.804,
+      "entertainment_fan": 4.956,
+      "current_affairs_fan": 4.832
+    },
+    "calibration_error": {},
+    "censored_count": 0,
+    "cell_deltas": {},
+    "change_summary": "final run (learning off, frozen round_5 state)",
+    "composition": {
+      "topics": {
+        "current_affairs": 2,
+        "entertainment": 3,
+        "sports": 3
+      },
+      "tiers": {
+        "H": 8
+      },
+      "styles": {
+        "direct": 4,
+        "indirect": 4
+      }
+    },
+    "judge_loops": 11,
+    "judge_rejections": 33,
+    "player_fingerprint": "31ad13583b3673531b0f7b96cf075fe28607bde13e544ada24567fde75b18d46",
+    "code_commit": "2b07029",
+    "live_calls": 30,
+    "total_tokens": 39859
   }
 ]
