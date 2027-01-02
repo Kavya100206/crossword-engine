@@ -1,0 +1,54 @@
+{
+  "cells": {
+    "other|high": {
+      "alpha": 49.0,
+      "beta": 20.0,
+      "empirical_rate": 0.7231,
+      "n": 65,
+      "posterior_mean": 0.7101,
+      "solved": 47
+    },
+    "other|low": {
+      "alpha": 26.0,
+      "beta": 67.0,
+      "empirical_rate": 0.2697,
+      "n": 89,
+      "posterior_mean": 0.2796,
+      "solved": 24
+    },
+    "own|high": {
+      "alpha": 27.0,
+      "beta": 9.0,
+      "empirical_rate": 0.7812,
+      "n": 32,
+      "posterior_mean": 0.75,
+      "solved": 25
+    },
+    "own|low": {
+      "alpha": 33.0,
+      "beta": 17.0,
+      "empirical_rate": 0.6739,
+      "n": 46,
+      "posterior_mean": 0.66,
+      "solved": 31
+    }
+  },
+  "deduped_attempts": 232,
+  "duplicates_removed": 24,
+  "model_type": "v3_offline",
+  "prior": "Beta(2,2)",
+  "raw_attempts": 256,
+  "sources": [
+    "logs/baseline/round_1.json",
+    "logs/baseline/round_2.json",
+    "logs/baseline/round_3.json",
+    "logs/baseline/round_4.json",
+    "logs/baseline/round_5.json",
+    "logs/dev/round_1.json",
+    "logs/dev/round_2.json",
+    "logs/dev/round_3.json",
+    "logs/dev/round_4.json",
+    "logs/dev/round_5.json",
+    "logs/dev_v3/round_1.json"
+  ]
+}

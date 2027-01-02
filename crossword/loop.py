@@ -560,7 +560,8 @@ def run_final(
                 print(
                     f"{puzzle_id} {day} PASS (v3) | spo={meta['solves']['sports_fan']} "
                     f"ent={meta['solves']['entertainment_fan']} ca={meta['solves']['current_affairs_fan']} | "
-                    f"in_band={meta['personas_in_band']}/3 | calls={meta['live_calls']} tok={meta['total_tokens']}"
+                    f"in_band={meta['personas_in_band']}/3 | req={meta['requested_mix']} act={meta['actual_mix']} | "
+                    f"calls={meta['live_calls']} tok={meta['total_tokens']}"
                 )
                 continue
             by_ans = {c.answer: c for c in pool}

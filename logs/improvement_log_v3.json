@@ -1,0 +1,118 @@
+[
+  {
+    "round": 1,
+    "puzzle_id": "dev-v3-1",
+    "news_date": "2026-12-25",
+    "solves": {
+      "sports_fan": 3,
+      "entertainment_fan": 3,
+      "current_affairs_fan": 2
+    },
+    "gave_up": {
+      "sports_fan": true,
+      "entertainment_fan": true,
+      "current_affairs_fan": true
+    },
+    "total_dist_to_target": 8.5,
+    "personas_in_band": 0,
+    "predicted": {
+      "sports_fan": 3.417,
+      "entertainment_fan": 3.913,
+      "current_affairs_fan": 3.95
+    },
+    "requested_mix": {
+      "high": 4,
+      "low": 4
+    },
+    "actual_mix": {
+      "high": 2,
+      "low": 6
+    },
+    "requested_anchors": {
+      "BJP": "high",
+      "GOA": "high",
+      "PSL": "high",
+      "SHAH": "high",
+      "ASA": "low",
+      "SONIA": "low",
+      "AYAAN": "low",
+      "KHAN": "low"
+    },
+    "actual_anchors": {
+      "BJP": "high",
+      "GOA": "low",
+      "PSL": "low",
+      "SHAH": "low",
+      "ASA": "low",
+      "SONIA": "low",
+      "AYAAN": "high",
+      "KHAN": "low"
+    },
+    "anchor_counts": {
+      "BJP": 2,
+      "GOA": 0,
+      "PSL": 0,
+      "SHAH": 0,
+      "ASA": 0,
+      "SONIA": 1,
+      "AYAAN": 2,
+      "KHAN": 0
+    },
+    "judge_loops": 7,
+    "swaps": 15,
+    "judge_rejections": 15,
+    "player_fingerprint": "31ad13583b3673531b0f7b96cf075fe28607bde13e544ada24567fde75b18d46",
+    "code_commit": "a35b858",
+    "live_calls": 40,
+    "total_tokens": 75768,
+    "before_means": {
+      "own|low": 0.5,
+      "own|high": 0.5,
+      "other|low": 0.5,
+      "other|high": 0.5
+    },
+    "after_means": {
+      "own|low": 0.8,
+      "own|high": 0.3333,
+      "other|low": 0.2667,
+      "other|high": 0.3333
+    },
+    "cell_deltas": {
+      "own|low": {
+        "before": 0.5,
+        "after": 0.8,
+        "delta": 0.3,
+        "obs_added": 6,
+        "total_obs": 6
+      },
+      "own|high": {
+        "before": 0.5,
+        "after": 0.3333,
+        "delta": -0.1667,
+        "obs_added": 2,
+        "total_obs": 2
+      },
+      "other|low": {
+        "before": 0.5,
+        "after": 0.2667,
+        "delta": -0.2333,
+        "obs_added": 11,
+        "total_obs": 11
+      },
+      "other|high": {
+        "before": 0.5,
+        "after": 0.3333,
+        "delta": -0.1667,
+        "obs_added": 2,
+        "total_obs": 2
+      }
+    },
+    "calibration_error": {
+      "sports_fan": -0.417,
+      "entertainment_fan": -0.913,
+      "current_affairs_fan": -1.95
+    },
+    "censored_count": 3,
+    "plain_reason": "Mean solves 2.67/8 (spo=3, ent=3, ca=2). Largest shift: own|low moved up 0.50->0.80 (n=+6/6); 3 censored. Below target 5-6, so next round favors more high-anchor clues (min 2 low kept). Mix requested={'high': 4, 'low': 4}, actual={'high': 2, 'low': 6}."
+  }
+]

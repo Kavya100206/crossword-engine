@@ -57,20 +57,22 @@ Each `snapshot` refuses days that are already seen or not ended + 30 minutes IST
 .venv/bin/python -m crossword run-dev --yes
 .venv/bin/python -m crossword run-dev-v2 --yes
 .venv/bin/python -m crossword run-dev-v2 --yes --fresh
+.venv/bin/python -m crossword build-v3-offline
 .venv/bin/python -m crossword run-dev-v3 --yes
 .venv/bin/python -m crossword run-dev-v3 --yes --fresh
 .venv/bin/python -m crossword compare-heldout-v3 --yes
-.venv/bin/python -m crossword run-final --use-v3 --yes
+.venv/bin/python -m crossword run-final --state-dir creator_state/v3_offline --days 2026-12-31 2027-01-01 2027-01-02 --yes
 ```
 
 `baseline`, `run-dev`, `run-dev-v2`, `run-dev-v3`, `compare-heldout`, `compare-heldout-v3`, and `run-final` print estimated calls/tokens and remaining quota and exit with code 2 unless `--yes` is passed.
 
 - `baseline`: learning off, uses `creator_state/round_0`, writes `logs/baseline/` and `logs/baseline_log.{json,md}`.
-- `run-dev` (v1): learning on, uses `creator_state/round_0..5`, writes `logs/dev/` and `logs/improvement_log.{json,md}`.
+- `run-dev` (**v1**): the live 5-round learning loop (`creator_state/round_0..5`, `logs/dev/`, `logs/improvement_log.{json,md}`). **Did not beat the baseline** (`7/15` vs `7/15` in `[5,6]`, mean dist `4.50` vs `3.10`).
 - `run-dev-v2`: adaptive `help_level` (0/1/2) on, uses `creator_state/v2/`, writes `logs/dev_v2/` and `logs/improvement_log_v2.{json,md}`.
-- `run-dev-v3`: 4-cell anchor model (`own/other x anchor low[0-1]/high[2-3]`, neutral `Beta(2,2)` start, min 2 low and 2 high clues), uses `creator_state/v3/`, writes `logs/dev_v3/` and `logs/improvement_log_v3.{json,md}`.
+- `build-v3-offline`: **no LLM calls**. Learns `creator_state/v3_offline` (`own/other x anchor low[0-1]/high[2+]`, `Beta(2,2)` priors) from deduplicated logged plays in `logs/baseline`, `logs/dev`, and `logs/dev_v3` — **not** from a new live 5-round loop.
+- `run-dev-v3`: 4-cell anchor creator (`creator_state/v3/`, `logs/dev_v3/`, `logs/improvement_log_v3.{json,md}`). High-anchor prompts require 2 distinctive headline words picked by code (never the answer); low-anchor prompts list headline words to avoid; missing the anchor target logs requested vs actual without retrying or swapping.
 - `compare-heldout-v3`: compares `creator_state/v3/round_0` vs `creator_state/v3/round_5` on the exact same candidate pool for `2026-12-30` (learning off).
-- `run-final`: uses `creator_state/v2/round_5` by default (pass `--use-v3` for `creator_state/v3/round_5`, `--use-v1` for `creator_state/round_5`, or `--state-dir <path>`), learning off, strict quality checks ON, loads days via `load_day_for_final`, writes `submission/final-1..3.json`.
+- `run-final`: uses `creator_state/v2/round_5` by default (pass `--state-dir creator_state/v3_offline` for `v3_offline`, `--use-v3` for `creator_state/v3/round_5`, `--use-v1` for `creator_state/round_5`, and optional `--days YYYY-MM-DD ...` keeping `final-1/2/3` numbering), learning off, strict quality checks ON, loads days via `load_day_for_final`, writes `submission/final-1..3.json`.
 - Safe `--fresh`: `baseline`, `run-dev`, `run-dev-v2`, and `run-dev-v3` stage `--fresh` outputs in a temp directory and promote them only after all rounds pass, so a failed run never overwrites committed logs. On a rate-limit pause, `--fresh` returns exit code 3 without touching committed files.
 
 ## Frozen player

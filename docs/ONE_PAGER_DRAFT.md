@@ -4,7 +4,7 @@
 **Repository:** `crossword-engine` (Python 3.11+, zero heavy frameworks)  
 **Frozen player:** `crossword/player.py`, `THETA = 0.5`, `qwen/qwen3.8-27b`, tag `player-frozen` (`31ad13583b3673531b0f7b96cf075fe28607bde13e544ada24567fde75b18d46`)
 
-> Draft note: v3 5-round results, held-out `2026-12-30` results, and final `2026-12-31..2027-01-02` results are intentionally left `[TBD]` until Phase 4 and `run-final` execute. No numbers are invented.
+> Draft note: the `v3_offline` `2026-12-29` probe puzzle, held-out results, and final `2026-12-31..2027-01-02` results are intentionally left `[TBD]` until run. No numbers are invented. **v1** is the live 5-round loop (which did not beat the baseline); **`v3_offline`** is learned by code from logged plays (`logs/baseline`, `logs/dev`, `logs/dev_v3`), not from a new live 5-round loop.
 
 ## 1. Architecture & key choices
 
@@ -41,21 +41,21 @@ We defined `anchor` as the number of content words shared by a clue and its sour
 
 Caveat: per-word `style` was not saved in puzzle JSON (greedy reconstruction disagreed with logged `indirect` counts on 5/10 rounds), so the style-free controls (`2-cell`, `4-cell tier`) are the cleanest baseline comparison. Because `anchor` was discovered on the dev days, unseen `2026-12-30` is the real out-of-sample test.
 
-## 4. v3 creator design & safety gates
+## 4. `v3_offline` creator design & safety gates
 
-- **4-cell neutral model:** `own|low`, `own|high`, `other|low`, `other|high`, all initialized to **`Beta(2,2)`** (mean `0.50`, no warm start from old logs).
-- **Steering & exploration:** Each round picks a layout and high/low mix minimizing sum `|expected_solves - 5.5|` across the 3 personas, keeping at least 2 `low` and 2 `high` clues so both levels remain measured.
-- **Hard clue & anchor checks:** Low = 0–1 shared words, high = 2–3 shared words; rejects `4+` shared words and `>3` consecutive words copied from the headline; retry once with feedback, then swap the word. Rejects generic answers (`SPORTS`, `SEASON`, `BEST`, `TRENDS`, etc.), standalone titles (`SHEIKH`, etc.), meta words (`passage`, `narrator`, `mentioned`), and mismatched `first name`/`surname` labels.
-- **Safe reruns:** `--fresh` stages all outputs in a temp directory and promotes only after all rounds pass, so failed runs never overwrite committed logs. `v1` and `baseline` remain reproducible offline.
+- **Live v3 Round 1 lesson:** Running live `run-dev-v3` R1 (`2026-12-25`, commit `a35b858`) finished `spo=3, ent=3, ca=2` (`0/3` in `[5,6]`, requested `4L/4H`, actual `6L/2H`) and cost **`40` calls / `75,768` tokens** before R2 hit the `gpt-oss-120b` `200k` TPD cap — mostly because missing an anchor target triggered retries and word swaps.
+- **Learned offline from logged plays (not a new live loop):** `python -m crossword build-v3-offline` builds `creator_state/v3_offline` with zero LLM calls from deduplicated plays in `logs/baseline`, `logs/dev`, and `logs/dev_v3`, starting all 4 cells (`own|low`, `own|high`, `other|low`, `other|high`) at neutral **`Beta(2,2)`** (no hand-set numbers).
+- **Exact headline words, no anchor-miss retries:** For `high`-anchor clues, code picks 2 distinctive headline words (never the answer, preferring words present in the body passage) and requires them in the prompt; `low`-anchor prompts list headline words to avoid. Missing the anchor target is logged (`requested` vs `actual`) but never triggers a retry or word swap.
+- **Hard quality checks kept ON:** Rejects `4+` shared headline words, `>3` consecutive words copied from the headline, generic answers (`SPORTS`, `SEASON`, `BEST`, `TRENDS`, etc.), standalone titles (`SHEIKH`, etc.), meta words (`passage`, `narrator`, `mentioned`), mismatched `first name`/`surname` labels, and unverified judge clues.
+- **Safe reruns & final wiring:** `--fresh` stages outputs in a temp directory and promotes only after all rounds pass. `run-final --state-dir creator_state/v3_offline --days ...` runs frozen `v3_offline` with `final-1/2/3` numbering preserved.
 
-## 5. Results — v3, held-out, and final
+## 5. Results — `v3_offline` probe and final
 
-- **v3 5-round dev run (`2026-12-25..29`, `logs/improvement_log_v3.md`):** `[TBD]`
-  - Persona-rounds in `[5,6]`: `[TBD] / 15` | Mean sum `|solves - 5.5|`: `[TBD]`
-- **Held-out comparison (`2026-12-30`, same candidate pool, `logs/heldout_v3/report.md`):** `[TBD]`
-  - `round_0`: `[TBD]` | Learned `round_5`: `[TBD]`
+- **Live v1 5-round loop (`logs/improvement_log.md`):** did not beat baseline (`7/15` vs `7/15`, mean dist `4.50` vs `3.10`).
+- **Live v3 R1 only (`logs/improvement_log_v3.md`, halted on TPD in R2):** `spo=3, ent=3, ca=2`, `0/3` in `[5,6]`, `40` calls / `75,768` tok (`req=4L/4H`, `act=6L/2H`).
+- **`v3_offline` `2026-12-29` scratch test puzzle:** `[TBD]`
 - **Final unseen days (`2026-12-31`, `2027-01-01`, `2027-01-02`, `submission/final-1..3.json`):** `[TBD]`
-- **Did v3 improve over baseline and `round_0`?** `[TBD]`
+- **Chosen final state (`v3_offline` vs `v1`):** `[TBD]`
 
 ## 6. Honest limitations
 

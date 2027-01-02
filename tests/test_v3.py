@@ -81,11 +81,12 @@ def _make_articles(day: str, pool: list[candidates.WordCandidate]) -> list[news.
 
 
 def _make_clue_for_anchor(cand: candidates.WordCandidate, target_anchor: str) -> str:
+    topic_lbl = "national" if cand.topic == "current_affairs" else cand.topic
     if target_anchor == "high":
         # Exactly 2 shared content words with headline ("Alpha", "Bravo"), never >3 consecutive.
-        return f"Alpha clue about Bravo figure in {cand.topic.replace('_', ' ')} news item"
+        return f"Alpha clue about Bravo figure in {topic_lbl} news item"
     # 0 shared content words with headline.
-    return f"Zebra figure featured in {cand.topic.replace('_', ' ')} story item"
+    return f"Zebra figure featured in {topic_lbl} story item"
 
 
 class FakeV3LLMClient:
@@ -119,9 +120,9 @@ class FakeV3LLMClient:
 
         if "Write ONE natural, concise crossword clue" in prompt:
             clues = []
-            # Parse blocks from build_v3_clue_prompt.
+            # Parse blocks from build_v3_clue_prompt (includes required/avoid headline words line).
             for m in re.finditer(
-                r"- answer: ([A-Z]+) \| len: \d+ \| target_anchor: (low|high).*?\n  headline: ([^\n]+)\n  passage: ([^\n]+)",
+                r"- answer: ([A-Z]+) \| len: \d+ \| target_anchor: (low|high).*?\n  headline: ([^\n]+)\n(?:  [^\n]+\n)?  passage: ([^\n]+)",
                 prompt,
             ):
                 ans, target, headline, passage = m.group(1), m.group(2), m.group(3), m.group(4)
@@ -301,7 +302,9 @@ def test_retry_once_then_swap_on_anchor_miss() -> None:
             for c, _ in items
         }
 
-    res = v3.build_verified_v3_layout(pool=pool, am=am, clue_fn=clue_fn, judge_fn=judge_fn, seed=11)
+    res = v3.build_verified_v3_layout(
+        pool=pool, am=am, clue_fn=clue_fn, judge_fn=judge_fn, seed=11, enforce_anchor_target=True
+    )
     assert len(res.layout.words) == 8
     assert all(res.judge_results[w.answer].passed for w in res.layout.words)
     # Any stubborn word that was selected must have been retried once (2 attempts) and swapped out.
@@ -309,6 +312,114 @@ def test_retry_once_then_swap_on_anchor_miss() -> None:
         if attempts.get(w, 0) > 0:
             assert attempts[w] == 2
             assert w not in res.clues
+
+
+def test_anchor_miss_does_not_retry_or_swap_by_default() -> None:
+    pool = _make_pool()
+    am = v3.default_anchor_model()
+    calls_by_word: dict[str, int] = {}
+
+    def clue_fn(reqs: list[tuple[candidates.WordCandidate, str, str]]) -> dict[str, str]:
+        out: dict[str, str] = {}
+        for cand, want, _ in reqs:
+            calls_by_word[cand.answer] = calls_by_word.get(cand.answer, 0) + 1
+            # Deliberately return the opposite anchor level every time.
+            wrong = "low" if want == "high" else "high"
+            out[cand.answer] = _make_clue_for_anchor(cand, wrong)
+        return out
+
+    def judge_fn(items: list[tuple[candidates.WordCandidate, str]]) -> dict[str, candidates.JudgeResult]:
+        return {
+            c.answer: candidates.JudgeResult(answer=c.answer, supported=True, unique=True, reason="ok", evidence=c.passage, evidence_ok=True)
+            for c, _ in items
+        }
+
+    res = v3.build_verified_v3_layout(pool=pool, am=am, clue_fn=clue_fn, judge_fn=judge_fn, seed=42)
+    assert res.loops_used == 1
+    assert res.swaps == 0
+    assert all(v == 1 for v in calls_by_word.values())
+    assert res.requested_anchors != res.actual_anchors
+
+
+def test_pick_headline_anchor_words_and_prompt() -> None:
+    cand = _make_cand(
+        "KOHLI",
+        headline="India beats Australia in Melbourne Boxing Day Test",
+        passage="Star batter Kohli led India to a thrilling Melbourne victory over Australia.",
+    )
+    picked = v3.pick_headline_anchor_words(cand, k=2)
+    assert len(picked) == 2
+    assert all(w.lower() != "kohli" for w in picked)
+    assert "Melbourne" in picked and "Australia" in picked
+
+    hi_prompt = v3.build_v3_clue_prompt([(cand, "high", "")])
+    assert "required_headline_words" in hi_prompt
+    for w in picked:
+        assert w in hi_prompt
+
+    lo_prompt = v3.build_v3_clue_prompt([(cand, "low", "")])
+    assert "avoid_headline_words" in lo_prompt
+
+
+def test_build_v3_offline_dedupes_and_uses_beta_2_2(tmp_path: Path) -> None:
+    d1 = tmp_path / "base"
+    d2 = tmp_path / "dev"
+    d1.mkdir()
+    d2.mkdir()
+    puzzle = {
+        "news_date": "2026-12-25",
+        "words": [
+            {
+                "id": "1A",
+                "answer": "ROHIT",
+                "topic": "sports",
+                "clue": "Alpha Bravo captain hit fifty",
+                "source": {"title": "Alpha Bravo Charlie headline"},
+            },
+            {
+                "id": "2A",
+                "answer": "DELHI",
+                "topic": "current_affairs",
+                "clue": "Zebra capital winter fog report",
+                "source": {"title": "Alpha Bravo Charlie headline"},
+            },
+        ],
+        "plays": [
+            {
+                "persona": "sports_fan",
+                "attempts": [
+                    {"word": "1A", "guess": "ROHIT"},
+                    {"word": "2A", "guess": "WRONG"},
+                ],
+            }
+        ],
+    }
+    # Write the exact same puzzle into both directories to verify deduplication.
+    (d1 / "round_1.json").write_text(json.dumps(puzzle), encoding="utf-8")
+    (d2 / "round_1.json").write_text(json.dumps(puzzle), encoding="utf-8")
+
+    out_dir = tmp_path / "v3_offline"
+    summary = v3.build_v3_offline_state(log_dirs=(d1, d2), out_dir=out_dir)
+    assert summary["raw_attempts"] == 4
+    assert summary["deduped_attempts"] == 2
+    assert summary["duplicates_removed"] == 2
+    assert (out_dir / "anchor_model.json").exists()
+    assert (out_dir / "build_summary.json").exists()
+
+    am = v3.AnchorModel.load(out_dir)
+    assert am.cells["own|high"].alpha == 3.0 and am.cells["own|high"].beta == 2.0
+    assert am.cells["other|low"].alpha == 2.0 and am.cells["other|low"].beta == 3.0
+    assert am.cells["own|low"].alpha == 2.0 and am.cells["own|low"].beta == 2.0
+    assert am.cells["other|high"].alpha == 2.0 and am.cells["other|high"].beta == 2.0
+
+
+def test_run_final_cli_days_and_state_dir() -> None:
+    parser = cli.build_parser()
+    args = parser.parse_args(
+        ["run-final", "--state-dir", "creator_state/v3_offline", "--days", "2026-12-31", "2027-01-01", "2027-01-02"]
+    )
+    assert args.state_dir == Path("creator_state/v3_offline")
+    assert args.days == ["2026-12-31", "2027-01-01", "2027-01-02"]
 
 
 def test_full_five_round_v3_fake_run(tmp_path: Path) -> None:

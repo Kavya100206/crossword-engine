@@ -343,6 +343,28 @@ def update_anchor_model(
     }
 
 
+def pick_headline_anchor_words(cand: candidates.WordCandidate, k: int = 2) -> list[str]:
+    """Pick up to k distinctive content words from the headline (never the answer).
+
+    Prefers words that also appear in the body passage so the strict judge can verify them.
+    """
+    ans_low = cand.answer.lower()
+    pass_low = set(re.findall(r"[a-z]+", cand.passage.lower()))
+    seen: set[str] = set()
+    scored: list[tuple[int, int, int, str]] = []
+    for pos, raw in enumerate(re.findall(r"[A-Za-z]+", cand.source_title)):
+        low = raw.lower()
+        if len(low) < 3 or low in ANCHOR_STOPWORDS or low == ans_low or low in seen:
+            continue
+        if ans_low in low or low in ans_low:
+            continue
+        seen.add(low)
+        in_passage = 0 if low in pass_low else 1
+        scored.append((in_passage, -len(low), pos, raw))
+    scored.sort()
+    return [tok for _, _, _, tok in scored[:k]]
+
+
 def build_v3_clue_prompt(
     chunk: Sequence[tuple[candidates.WordCandidate, str, str]],  # (cand, target_anchor, feedback)
 ) -> str:
@@ -350,18 +372,26 @@ def build_v3_clue_prompt(
     for cand, target_anchor, feedback in chunk:
         role_tag = f" (role={cand.name_role})" if cand.name_role else ""
         fb_tag = f"\n  retry_feedback: {feedback}" if feedback else ""
-        rule = "0 or 1" if target_anchor == "low" else "2 or 3"
+        if target_anchor == "high":
+            req_words = pick_headline_anchor_words(cand, k=2)
+            req_str = ", ".join(req_words) if req_words else "(pick 2 distinctive headline words)"
+            anchor_line = f"  required_headline_words (MUST include verbatim, never the answer): {req_str}"
+        else:
+            avoid_words = pick_headline_anchor_words(cand, k=6)
+            avoid_str = ", ".join(avoid_words) if avoid_words else "(none)"
+            anchor_line = f"  avoid_headline_words (do NOT use these): {avoid_str}"
         items_text.append(
-            f"- answer: {cand.answer} | len: {len(cand.answer)} | target_anchor: {target_anchor} ({rule} content words shared with headline) | "
+            f"- answer: {cand.answer} | len: {len(cand.answer)} | target_anchor: {target_anchor} | "
             f"person_name: {'yes' if cand.is_person_name else 'no'}{role_tag}\n"
             f"  headline: {cand.source_title}\n"
+            f"{anchor_line}\n"
             f"  passage: {cand.passage}{fb_tag}"
         )
     return (
         "Write ONE natural, concise crossword clue per answer below using the given body passage.\n"
-        "Anchor rules (content words exclude stopwords and the answer):\n"
-        "- target_anchor=low: share 0 or 1 content words with the headline.\n"
-        "- target_anchor=high: share 2 or 3 content words with the headline.\n"
+        "Anchor rules:\n"
+        "- target_anchor=high: MUST naturally include both required_headline_words verbatim (never the answer), total 2-3 shared content words with headline.\n"
+        "- target_anchor=low: avoid_headline_words so the clue shares 0-1 content words with the headline.\n"
         "- NEVER share 4 or more content words with the headline.\n"
         "- NEVER copy more than 3 consecutive words from the headline.\n"
         "Quality rules:\n"
@@ -425,8 +455,9 @@ def build_verified_v3_layout(
     recent_answers: set[str] | None = None,
     max_loops: int = 4,
     extra_loops: int = 3,
+    enforce_anchor_target: bool = False,
 ) -> V3VerifiedResult:
-    """Build v3 layout enforcing anchor targets (retry once, then swap; never crash on anchor miss)."""
+    """Build v3 layout keeping all quality & judge checks; missing anchor target never retries/swaps by default."""
     filtered = [
         c for c in pool
         if c.answer not in candidates.GENERIC_ANSWERS and c.answer not in candidates.TITLE_WORDS
@@ -439,8 +470,8 @@ def build_verified_v3_layout(
     total_limit = max_loops + extra_loops
 
     for loop_idx in range(1, total_limit + 1):
-        # Relax ONLY the strict target-anchor match in the final fallback loop (keep ALL safety & judge rules!).
-        relax_anchor_target = loop_idx > max_loops + 1
+        # Anchor target is advisory by default (missing it logs req vs actual, never retries/swaps).
+        relax_anchor_target = (not enforce_anchor_target) or (loop_idx > max_loops + 1)
         grid_pool = [c.to_grid_candidate() for c in filtered if c.answer not in banned]
         lays = grid.build_layouts(
             grid_pool,
@@ -914,3 +945,74 @@ def compare_heldout_v3(
         )
     (out_dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return results
+
+
+def build_v3_offline_state(
+    log_dirs: Sequence[Path] = (Path("logs/baseline"), Path("logs/dev"), Path("logs/dev_v3")),
+    out_dir: Path = Path("creator_state/v3_offline"),
+) -> dict[str, Any]:
+    """Build a 4-cell AnchorModel offline from deduplicated logged plays with Beta(2,2) priors."""
+    am = default_anchor_model(version=0)
+    seen_keys: set[tuple[str, str, str, str]] = set()
+    raw_attempts = 0
+    deduped_attempts = 0
+    duplicates_removed = 0
+    files_read: list[str] = []
+    solved_by_cell: dict[str, int] = {k: 0 for k in ANCHOR_CELLS}
+
+    for ldir in log_dirs:
+        if not ldir.exists():
+            continue
+        for p_path in sorted(ldir.glob("round_*.json")):
+            puzzle = json.loads(p_path.read_text(encoding="utf-8"))
+            files_read.append(str(p_path))
+            news_date = str(puzzle["news_date"])
+            words_by_id = {w["id"]: w for w in puzzle["words"]}
+            for play in puzzle.get("plays", []):
+                persona = str(play["persona"])
+                if persona not in LIMIT:
+                    continue
+                for att in play.get("attempts", []):
+                    raw_attempts += 1
+                    w = words_by_id[att["word"]]
+                    ans = str(w["answer"]).upper()
+                    clue = str(w["clue"]).strip()
+                    key = (news_date, persona, ans, clue)
+                    if key in seen_keys:
+                        duplicates_removed += 1
+                        continue
+                    seen_keys.add(key)
+                    deduped_attempts += 1
+                    ac, _ = anchor_info(clue, str(w["source"]["title"]), ans)
+                    lvl = "high" if ac >= 2 else "low"
+                    ckey = AnchorModel.cell_key(persona, str(w["topic"]), lvl)
+                    solved = att["guess"] == ans
+                    am.cells[ckey].update(solved)
+                    am.obs_counts[ckey] = am.obs_counts.get(ckey, 0) + 1
+                    if solved:
+                        solved_by_cell[ckey] += 1
+
+    am.version = 1
+    am.save(out_dir)
+    cell_summary = {
+        k: {
+            "n": am.obs_counts[k],
+            "solved": solved_by_cell[k],
+            "empirical_rate": round(solved_by_cell[k] / am.obs_counts[k], 4) if am.obs_counts[k] else None,
+            "alpha": am.cells[k].alpha,
+            "beta": am.cells[k].beta,
+            "posterior_mean": round(am.cells[k].mean, 4),
+        }
+        for k in ANCHOR_CELLS
+    }
+    summary = {
+        "model_type": "v3_offline",
+        "prior": "Beta(2,2)",
+        "sources": files_read,
+        "raw_attempts": raw_attempts,
+        "deduped_attempts": deduped_attempts,
+        "duplicates_removed": duplicates_removed,
+        "cells": cell_summary,
+    }
+    (out_dir / "build_summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True), encoding="utf-8")
+    return summary

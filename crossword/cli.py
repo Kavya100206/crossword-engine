@@ -289,12 +289,28 @@ def _cmd_compare_heldout_v3(cfg: config.AppConfig, yes: bool, day: str) -> int:
     return 0
 
 
+def _cmd_build_v3_offline(out_dir: Path) -> int:
+    summary = v3.build_v3_offline_state(out_dir=out_dir)
+    print(
+        f"Built {out_dir} (prior={summary['prior']}, "
+        f"raw={summary['raw_attempts']}, deduped={summary['deduped_attempts']}, "
+        f"dupes_removed={summary['duplicates_removed']})"
+    )
+    for k, cs in summary["cells"].items():
+        print(
+            f"  - {k}: n={cs['n']} solved={cs['solved']} "
+            f"emp={cs['empirical_rate']} Beta({cs['alpha']:.0f},{cs['beta']:.0f}) mean={cs['posterior_mean']}"
+        )
+    return 0
+
+
 def _cmd_run_final(
     cfg: config.AppConfig,
     yes: bool,
     state_dir: Path | None = None,
     use_v1: bool = False,
     use_v3: bool = False,
+    days: list[str] | None = None,
 ) -> int:
     if use_v1 and use_v3:
         print("ERROR pass at most one of --use-v1 or --use-v3")
@@ -305,10 +321,12 @@ def _cmd_run_final(
         chosen_state = Path("creator_state/round_5")
     else:
         chosen_state = state_dir or Path("creator_state/v2/round_5")
-    ok, msg = budget.check_yes_gate("run-final", num_days=len(cfg.dates.final_days), yes=yes)
+    chosen_days = list(days) if days else list(cfg.dates.final_days)
+    ok, msg = budget.check_yes_gate("run-final", num_days=len(chosen_days), yes=yes)
     print(msg)
     print(f"State dir: {chosen_state} (learning off, strict quality checks ON)")
-    per_model = loop.estimate_suite_cost(cfg, cfg.dates.final_days)
+    print(f"Days: {', '.join(chosen_days)} (numbered final-1..final-{len(chosen_days)})")
+    per_model = loop.estimate_suite_cost(cfg, chosen_days)
     remaining = loop.read_remaining_quota()
     print("Per-model estimate vs remaining quota:")
     for m, est in per_model.items():
@@ -317,7 +335,7 @@ def _cmd_run_final(
     if not ok:
         return 2
     try:
-        code, _ = loop.run_final(cfg=cfg, state_dir=chosen_state)
+        code, _ = loop.run_final(cfg=cfg, days=chosen_days, state_dir=chosen_state)
     except (ValueError, FileNotFoundError) as exc:
         print(f"ERROR {exc}")
         return 1
@@ -372,9 +390,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_base.add_argument("--yes", action="store_true")
     p_base.add_argument("--fresh", action="store_true", help="Never skip completed rounds")
 
+    p_build_v3 = sub.add_parser("build-v3-offline", help="Build creator_state/v3_offline from logged plays (no LLM calls)")
+    p_build_v3.add_argument("--out-dir", type=Path, default=Path("creator_state/v3_offline"))
+
     p_final = sub.add_parser("run-final", help="Run 3 unseen complete final days using v2 round_5 (requires --yes)")
     p_final.add_argument("--yes", action="store_true")
     p_final.add_argument("--state-dir", type=Path, default=None, help="Creator state dir (default: creator_state/v2/round_5)")
+    p_final.add_argument("--days", nargs="+", default=None, help="Override final dates YYYY-MM-DD (keeps final-1/2/3 numbering)")
     p_final.add_argument("--use-v1", action="store_true", help="Use v1 creator_state/round_5 instead of v2")
     p_final.add_argument("--use-v3", action="store_true", help="Use v3 creator_state/v3/round_5 instead of v2")
 
@@ -412,8 +434,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_run_dev_v3(cfg, yes=args.yes, fresh=args.fresh)
     if args.command == "baseline":
         return _cmd_baseline(cfg, yes=args.yes, fresh=args.fresh)
+    if args.command == "build-v3-offline":
+        return _cmd_build_v3_offline(out_dir=args.out_dir)
     if args.command == "run-final":
-        return _cmd_run_final(cfg, yes=args.yes, state_dir=args.state_dir, use_v1=args.use_v1, use_v3=args.use_v3)
+        return _cmd_run_final(cfg, yes=args.yes, state_dir=args.state_dir, use_v1=args.use_v1, use_v3=args.use_v3, days=args.days)
     if args.command == "compare-heldout":
         return _cmd_compare_heldout(cfg, yes=args.yes, day=args.day)
     if args.command == "compare-heldout-v3":

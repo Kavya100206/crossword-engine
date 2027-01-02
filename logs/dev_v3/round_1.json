@@ -1,0 +1,236 @@
+{
+  "puzzle_id": "dev-v3-1",
+  "news_date": "2026-12-25",
+  "grid": [
+    "#########",
+    "##B#####G",
+    "##J#####O",
+    "##PSL#ASA",
+    "###H###O#",
+    "###AYAAN#",
+    "###H###I#",
+    "#####KHAN",
+    "#########"
+  ],
+  "words": [
+    {
+      "id": "1D",
+      "direction": "down",
+      "row": 2,
+      "col": 3,
+      "answer": "BJP",
+      "clue": "Campaign anthem glorifies bulldozers in Uttar Pradesh",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Bulldozers at centre of BJP campaign in UP: ‘Mafia par loha yeh garam hai’",
+        "url": "https://indianexpress.com/article/india/bulldozers-at-centre-of-bjp-campaign-in-up-mafia-par-loha-yeh-garam-hai-11020541/",
+        "published_date": "2026-12-25"
+      }
+    },
+    {
+      "id": "2D",
+      "direction": "down",
+      "row": 2,
+      "col": 9,
+      "answer": "GOA",
+      "clue": "State where suspect was detained after crime",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Coimbatore woman’s beheading: Accused picked up while wandering through Goa market",
+        "url": "https://indianexpress.com/article/india/coimbatore-murder-accused-detained-goa-tvk-law-order-row-11021025/",
+        "published_date": "2026-12-25"
+      }
+    },
+    {
+      "id": "3A",
+      "direction": "across",
+      "row": 4,
+      "col": 3,
+      "answer": "PSL",
+      "clue": "Cricket competition where Australian star fetched record fee",
+      "topic": "sports",
+      "source": {
+        "title": "‘An amazing opportunity commercially’: Marsh on PSL deal and IPL retirement",
+        "url": "https://indianexpress.com/article/sports/cricket/mitchell-marsh-psl-deal-ipl-retirement-amazing-money-11020514/",
+        "published_date": "2026-12-25"
+      }
+    },
+    {
+      "id": "4D",
+      "direction": "down",
+      "row": 4,
+      "col": 4,
+      "answer": "SHAH",
+      "clue": "Actor's sharp retort sparks industry row, surname noted",
+      "topic": "entertainment",
+      "source": {
+        "title": "Naseeruddin Shah hits back at Karan Johar: ‘Should I react to a wag’s garbled semantics?’",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/naseeruddin-shah-hits-back-at-karan-johar-over-dhurandhar-row-11020994/",
+        "published_date": "2026-12-25"
+      }
+    },
+    {
+      "id": "5A",
+      "direction": "across",
+      "row": 4,
+      "col": 7,
+      "answer": "ASA",
+      "clue": "First name of cricketer recovering after eye surgery",
+      "topic": "sports",
+      "source": {
+        "title": "Why is England’s breakout Test debutant Asa Tribe out of the South Africa series?",
+        "url": "https://indianexpress.com/article/sports/cricket/asa-tribe-ruled-out-south-africa-test-series-emergency-eye-surgery-11021052/",
+        "published_date": "2026-12-25"
+      }
+    },
+    {
+      "id": "6D",
+      "direction": "down",
+      "row": 4,
+      "col": 8,
+      "answer": "SONIA",
+      "clue": "First name of former Congress president involved in voter registration dispute",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Behind Sonia Gandhi voter list row, a lawyer from Ambedkar Nagar",
+        "url": "https://indianexpress.com/article/india/behind-sonia-gandhi-voter-list-row-a-lawyer-from-ambedkar-nagar-11020282/",
+        "published_date": "2026-12-25"
+      }
+    },
+    {
+      "id": "7A",
+      "direction": "across",
+      "row": 6,
+      "col": 4,
+      "answer": "AYAAN",
+      "clue": "Son's Deeksha praised, surname noted in headline",
+      "topic": "entertainment",
+      "source": {
+        "title": "Allu Arjun’s son Allu Ayaan takes Ayyappa Deeksha, Upasana calls it ‘true parenting’",
+        "url": "https://indianexpress.com/article/entertainment/telugu/allu-arjuns-son-allu-ayaan-takes-ayyappa-deeksha-upasana-calls-it-true-parenting-11020810/",
+        "published_date": "2026-12-25"
+      }
+    },
+    {
+      "id": "8A",
+      "direction": "across",
+      "row": 8,
+      "col": 6,
+      "answer": "KHAN",
+      "clue": "Surname of veteran screenwriter whose children include a famous Bollywood star",
+      "topic": "entertainment",
+      "source": {
+        "title": "Salim Khan asked son Arbaaz to move out after marriage with Malaika: ‘Didn’t have much money’",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/salim-khan-asked-son-arbaaz-khan-move-out-marriage-with-malaika-arora-11020830/",
+        "published_date": "2026-12-25"
+      }
+    }
+  ],
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "3A",
+          "guess": "PSL"
+        },
+        {
+          "word": "5A",
+          "guess": "ASA"
+        },
+        {
+          "word": "6D",
+          "guess": "SONIA"
+        },
+        {
+          "word": "2D",
+          "guess": "FLA"
+        },
+        {
+          "word": "1D",
+          "guess": ""
+        },
+        {
+          "word": "8A",
+          "guess": ""
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 3
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "4D",
+          "guess": "SHAH"
+        },
+        {
+          "word": "8A",
+          "guess": "KHAN"
+        },
+        {
+          "word": "6D",
+          "guess": "SONIA"
+        },
+        {
+          "word": "7A",
+          "guess": "AYYAN"
+        },
+        {
+          "word": "3A",
+          "guess": ""
+        },
+        {
+          "word": "2D",
+          "guess": ""
+        },
+        {
+          "word": "5A",
+          "guess": ""
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 3
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "2D",
+          "guess": "GOA"
+        },
+        {
+          "word": "6D",
+          "guess": "SONIA"
+        },
+        {
+          "word": "7A",
+          "guess": "AYYAN"
+        },
+        {
+          "word": "3A",
+          "guess": "IPL"
+        },
+        {
+          "word": "5A",
+          "guess": ""
+        },
+        {
+          "word": "8A",
+          "guess": ""
+        },
+        {
+          "word": "1D",
+          "guess": ""
+        },
+        {
+          "word": "4D",
+          "guess": ""
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 2
+    }
+  ]
+}
