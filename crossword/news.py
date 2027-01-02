@@ -487,6 +487,13 @@ def summarize_day(news_date: str, articles: list[Article], min_words: int = DEFA
 
 
 def load_articles_file(path: Path) -> list[Article]:
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Missing article data: {path}. "
+            "Unpack dev_replay_bundle.tar.gz into data/ to replay 2026-12-25..29 offline, "
+            "or run 'python -m crossword fetch --days <YYYY-MM-DD>' for recent dates "
+            "(or 'snapshot <YYYY-MM-DD>' for complete final days)."
+        )
     raw = json.loads(path.read_text(encoding="utf-8"))
     return [Article.from_dict(item) for item in raw]
 

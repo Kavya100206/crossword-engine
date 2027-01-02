@@ -130,21 +130,25 @@ def _cmd_baseline(cfg: config.AppConfig, yes: bool, fresh: bool = False) -> int:
         print(f"  - {m}: ~{est['calls']} calls / ~{est['tokens']:,} tok | last remaining: {rem}")
     if not ok:
         return 2
-    code, _ = loop.run_suite(
-        cfg=cfg,
-        days=cfg.dates.dev_days,
-        state_dir=Path("creator_state/round_0"),
-        out_dir=Path("logs/baseline"),
-        log_json_path=Path("logs/baseline_log.json"),
-        log_md_path=Path("logs/baseline_log.md"),
-        title="Frozen Baseline Log (learning off, round-0 state)",
-        puzzle_prefix="base",
-        learning=False,
-        mark_seen_reason="baseline-dev",
-        counters_path=budget.DEFAULT_COUNTERS_PATH,
-        operation_name="baseline",
-        fresh=fresh,
-    )
+    try:
+        code, _ = loop.run_suite(
+            cfg=cfg,
+            days=cfg.dates.dev_days,
+            state_dir=Path("creator_state/round_0"),
+            out_dir=Path("logs/baseline"),
+            log_json_path=Path("logs/baseline_log.json"),
+            log_md_path=Path("logs/baseline_log.md"),
+            title="Frozen Baseline Log (learning off, round-0 state)",
+            puzzle_prefix="base",
+            learning=False,
+            mark_seen_reason="baseline-dev",
+            counters_path=budget.DEFAULT_COUNTERS_PATH,
+            operation_name="baseline",
+            fresh=fresh,
+        )
+    except FileNotFoundError as exc:
+        print(f"ERROR {exc}")
+        return 1
     return code
 
 
@@ -199,21 +203,25 @@ def _cmd_run_dev(cfg: config.AppConfig, yes: bool, fresh: bool = False) -> int:
         print(f"  - {m}: ~{est['calls']} calls / ~{est['tokens']:,} tok | last remaining: {rem}")
     if not ok:
         return 2
-    code, _ = loop.run_suite(
-        cfg=cfg,
-        days=cfg.dates.dev_days,
-        state_dir=Path("creator_state/round_0"),
-        out_dir=Path("logs/dev"),
-        log_json_path=Path("logs/improvement_log.json"),
-        log_md_path=Path("logs/improvement_log.md"),
-        title="Improvement Log (run-dev, learning on)",
-        puzzle_prefix="dev",
-        learning=True,
-        mark_seen_reason="dev",
-        counters_path=budget.DEFAULT_COUNTERS_PATH,
-        operation_name="run-dev",
-        fresh=fresh,
-    )
+    try:
+        code, _ = loop.run_suite(
+            cfg=cfg,
+            days=cfg.dates.dev_days,
+            state_dir=Path("creator_state/round_0"),
+            out_dir=Path("logs/dev"),
+            log_json_path=Path("logs/improvement_log.json"),
+            log_md_path=Path("logs/improvement_log.md"),
+            title="Improvement Log (run-dev, learning on)",
+            puzzle_prefix="dev",
+            learning=True,
+            mark_seen_reason="dev",
+            counters_path=budget.DEFAULT_COUNTERS_PATH,
+            operation_name="run-dev",
+            fresh=fresh,
+        )
+    except FileNotFoundError as exc:
+        print(f"ERROR {exc}")
+        return 1
     return code
 
 

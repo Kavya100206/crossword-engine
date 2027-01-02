@@ -26,7 +26,7 @@ The player fingerprint is frozen in `player_fingerprint.txt` and tagged `player-
 
 ## Results
 
-Both 5-round runs used the same dev days (`2026-12-25` to `2026-12-29`), the same frozen player, and commit `6522e07`. All 10 puzzles pass `starter/check_puzzle.py`.
+Both 5-round runs used `2026-12-25` to `2026-12-29`, the same frozen player, and commit `6522e07`. All 10 puzzles pass `starter/check_puzzle.py`.
 
 | Round | Date | Baseline (spo/ent/ca) | Base in `[5,6]` | Base dist | v1 (spo/ent/ca) | v1 in `[5,6]` | v1 dist |
 |---:|---|---|---:|---:|---|---:|---:|
@@ -37,11 +37,11 @@ Both 5-round runs used the same dev days (`2026-12-25` to `2026-12-29`), the sam
 | 5 | 2026-12-29 | 4/7/4 | 0/3 | 4.5 | 3/4/4 | 0/3 | 5.5 |
 | **Total / Mean** | | | **7/15** | **3.10** | | **7/15** | **4.50** |
 
-`dist` is the sum of `|solves - 5.5|` across the three personas (lower is better). Baseline used 96 live calls and 125,433 tokens; v1 used 79 live calls and 107,514 tokens.
+`dist` is the sum of `|solves - 5.5|` across the three personas (lower is better). Baseline used 96 live calls (125,433 tokens); v1 used 79 live calls (107,514 tokens).
 
-**v1 did not beat the baseline.** Both put 7 of 15 persona-rounds inside 5 to 6 solves, and v1 had a higher average distance from 5.5 (4.50 vs 3.10).
+**v1 did not beat the baseline.** Both put 7 of 15 persona-rounds in 5 to 6 solves, and v1 had a higher mean distance from 5.5 (4.50 vs 3.10).
 
-Completed final puzzle so far: `submission/final-1.json` (`2026-12-31`, frozen v1 `creator_state/round_5`) passed `starter/check_puzzle.py` with solves `8/4/6` (1/3 in `[5,6]`, dist 4.5, 29 calls, 46,664 tokens). See `docs/ONE_PAGER.md` for full details and flagged clue issues.
+Completed final puzzle so far: `submission/final-1.json` (`2026-12-31`, frozen v1 `creator_state/round_5`) passed `starter/check_puzzle.py` with solves `8/4/6` (1/3 in `[5,6]`, dist 4.5, 29 calls, 46,664 tokens). See [docs/ONE_PAGER.md](docs/ONE_PAGER.md) for clue audits and flagged faults.
 
 ## Quick start
 
@@ -52,67 +52,56 @@ python3.11 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-Set your Groq key in `.env` (copy from `.env.example`, never commit `.env`):
-
-```zsh
-cp .env.example .env
-```
-
-Run the 5-round learning loop (requires `--yes`; without it, the command prints an estimate and exits 2):
-
-```zsh
-PYTHONHASHSEED=999 .venv/bin/python -m crossword run-dev --yes --fresh
-```
-
-Without `--fresh`, finished rounds in `logs/dev/` are skipped. With `--fresh`, outputs are staged in a temp directory and replace the saved logs only if all 5 rounds succeed.
-
-Run a complete unseen final day using the frozen v1 state:
-
-```zsh
-PYTHONHASHSEED=999 .venv/bin/python -m crossword run-final --yes --use-v1 --days 2026-12-31
-```
-
-Validate any puzzle JSON:
+Validate a puzzle or run the offline test suite (no API key needed):
 
 ```zsh
 .venv/bin/python -m crossword check submission/final-1.json
-```
-
-Run the unit and integration tests (no live calls):
-
-```zsh
 .venv/bin/python -m pytest -q
 ```
 
-## Reproducing results
+## Reproducing the 5 rounds (needs the data bundle)
 
-Offline replay requires a local data bundle (`data/dev_replay_bundle.tar.gz`) containing cached articles, pools, and LLM replies for `2026-12-25` to `2026-12-29`. It is not committed because it contains full article text from Indian Express, The Guardian, The Hindu, and BBC, and is available on request.
+Offline replay needs `data/dev_replay_bundle.tar.gz` (896K, sent privately with the submission). It is not committed because it holds full article text from Indian Express, The Guardian, The Hindu, and BBC.
 
-With the bundle unpacked into `data/`, both commands replay all 5 rounds with 0 live calls:
+Unpack it into `data/`, then replay all 5 rounds with no API key and 0 live calls:
 
 ```zsh
 mkdir -p data
 tar -xzf data/dev_replay_bundle.tar.gz -C data
-PYTHONHASHSEED=999 .venv/bin/python -m crossword baseline --yes --fresh
 PYTHONHASHSEED=999 .venv/bin/python -m crossword run-dev --yes --fresh
 ```
 
-Without the bundle, runs are live and require `GROQ_API_KEY`. Every live command caches calls on disk and prints cost estimates before running.
+Without `--fresh`, finished rounds in `logs/dev/` are skipped. With `--fresh`, outputs are staged in a temp directory and replace the saved logs only if all 5 rounds succeed. If `data/articles/` is missing, `run-dev` stops with a message pointing to the bundle or `fetch`.
 
-To run 5 rounds on recent dates (no code changes needed, because RSS drops `2026-12-25` to `2026-12-29` over time):
-
-1. Copy `config.toml` to `local_config.toml` and replace `dev_days` with 5 recent IST dates (`D1` to `D5`).
-2. Fetch those days into `data/articles/`:
+To run 5 live rounds on recent dates instead (requires `GROQ_API_KEY` in `.env`, copied from `.env.example`, because RSS drops old dates):
 
 ```zsh
+cp config.toml local_config.toml
 .venv/bin/python -m crossword fetch --days D1 D2 D3 D4 D5 --max-per-topic 35
-```
-
-3. Run with `--config` before the subcommand:
-
-```zsh
 PYTHONHASHSEED=999 .venv/bin/python -m crossword --config local_config.toml run-dev --yes --fresh
 ```
+
+Replace `dev_days` in `local_config.toml` with those same 5 recent IST dates (`D1` to `D5`).
+
+## Final day commands
+
+Snapshot each complete day after `00:30 IST` the following morning (no LLM calls, not marked seen):
+
+```zsh
+caffeinate -i .venv/bin/python -m crossword snapshot 2026-12-31
+caffeinate -i .venv/bin/python -m crossword snapshot 2027-01-01
+caffeinate -i .venv/bin/python -m crossword snapshot 2027-01-02
+```
+
+Generate final puzzles with the frozen v1 state (requires `GROQ_API_KEY`):
+
+```zsh
+PYTHONHASHSEED=999 .venv/bin/python -m crossword run-final --yes --use-v1 --days 2026-12-31
+PYTHONHASHSEED=999 .venv/bin/python -m crossword run-final --yes --use-v1 --days 2026-12-31 2027-01-01
+PYTHONHASHSEED=999 .venv/bin/python -m crossword run-final --yes --use-v1 --days 2026-12-31 2027-01-01 2027-01-02
+```
+
+Finished `final-1..3.json` puzzles are skipped on rerun.
 
 ## Project layout
 
@@ -129,9 +118,9 @@ PYTHONHASHSEED=999 .venv/bin/python -m crossword --config local_config.toml run-
 ## Limitations and unused experiments
 
 - **Small sample:** Five dev rounds (15 persona-rounds) carry wide variance.
-- **Player vs human:** BM25 retrieval and confidence-first ordering make the give-up limit less punishing than in human play.
-- **Judge gaps:** A single LLM judge can miss subtle contradictions and causal reversals (for example, `ANIME` in `final-1.json` reversed cause and effect).
-- **Model caps:** Groq free tier limits are 100 requests/day and 8,000 tokens/minute per model (200,000 tokens/day on `openai/gpt-oss-120b`).
-- **Experiments not used in the finals:** A headline-anchor live run (`run-dev-v3`, halted after round 1 at 3/3/2, 40 calls, 75,768 tokens), an offline anchor model (`build-v3-offline`, built from 232 deduplicated attempts), and an adaptive prompt prototype (`run-dev-v2`) were tested separately and not used for `submission/`.
+- **Player vs human:** BM25 retrieval and confidence-first ordering weaken the give-up limit compared with human play.
+- **Judge gaps:** A single LLM judge can miss subtle contradictions and causal reversals (such as `ANIME` in `final-1.json`).
+- **Model caps:** Groq free tier caps are 100 requests/day and 8,000 tokens/minute per model (200,000 tokens/day on `openai/gpt-oss-120b`).
+- **Not used in the finals:** `run-dev-v3` (halted after round 1 at 3/3/2, 40 calls), `build-v3-offline` (232 deduplicated attempts), and `run-dev-v2` (adaptive prompt prototype).
 
-Full details, clue audits, and results are in [docs/ONE_PAGER.md](docs/ONE_PAGER.md) and [logs/PLAIN_IMPROVEMENT_LOG.md](logs/PLAIN_IMPROVEMENT_LOG.md).
+Details and clue audits: [docs/ONE_PAGER.md](docs/ONE_PAGER.md) and [logs/PLAIN_IMPROVEMENT_LOG.md](logs/PLAIN_IMPROVEMENT_LOG.md).
