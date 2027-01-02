@@ -8,7 +8,7 @@
 
 The system builds daily 8-word crosswords on a 9x9 grid from one IST day of direct RSS news (`indianexpress`, `guardian`, `bbc`, `thehindu`, minimum 250 words per article). `openai/gpt-oss-20b` proposes answers from article bodies; `openai/gpt-oss-120b` writes clues from body-only passages and judges each clue against a verbatim body sentence. A deterministic grid solver enforces connectivity, topic quotas (`3` sports / `3` entertainment / `2` current affairs when feasible), one answer per article URL, and no duplicate person names.
 
-The player (`qwen/qwen3.8-27b`) is fixed, blind, and memoryless. It sees only grid geometry, clues, and headlines plus BM25-trimmed passages — **not full own-topic articles as the assignment describes** — with crossing-letter filtering and pre-submit re-query. After each round, v1 updates an 8-cell Beta model (`own/other x headline/body x direct/indirect`) from attempted words only, targeting 5 to 6 solves per persona (center 5.5).
+The player (`qwen/qwen3.8-27b`) is fixed, blind, and memoryless, with crossing-letter filtering and pre-submit re-query. After each round, v1 updates an 8-cell Beta model (`own/other x headline/body x direct/indirect`) from attempted words only, targeting 5 to 6 solves per persona (center 5.5).
 
 A second judge vote on `gpt-oss-20b` was tested on `VAISHALI` (clue claimed *topped*, passage said *half a point behind*), failed to catch the contradiction, and was dropped.
 
@@ -29,17 +29,17 @@ Both completed puzzles pass `starter/check_puzzle.py` (retry limit raised from 6
 - **`final-2.json` (`2027-01-01`):** solves **`6/6/6`** (3/3 in `[5,6]`, dist 1.5, predicted `4.80/4.96/4.83`, 30 calls, 39,859 tokens, 11 loops, 33 rejections).
 - **`final-3.json` (`2027-01-02`):** pending day completion (`00:30 IST` on 3 Jan) and quota refill.
 
-Manual audit flagged these clue faults (JSONs left unedited):
-
-- **`ANIME` (`final-1`, 8A):** Reversed cause and effect plus unattributed *"my"* (*"journey to Japan ignited my enduring passion"* vs article *"my love for anime finally took me to Japan"*).
-- **`SHARK` (`final-1`, 7A):** Awkward wording (*"bite of the bull that injured Pearson"* drops *"shark"*, nudging `current_affairs_fan` to guess `SCARR`).
-- **`LIBERIA` (`final-1`, 5D):** Asks for a court (*"Court in West Africa..."*), answer is a country.
-- **`VOZINHA` (`final-2`, 7A):** Nickname labelled *"surname"* (*"born as Josimar José Évora Dias... earned the nickname Vozinha"*).
+Manual audit flagged four clue faults (JSONs left unedited): `ANIME` (`final-1`, 8A: reversed cause/effect plus unattributed *"my"*), `SHARK` (`final-1`, 7A: *"bite of the bull"* drops *"shark"*, nudging `SCARR`), `LIBERIA` (`final-1`, 5D: asks for a court, answer is a country), and `VOZINHA` (`final-2`, 7A: nickname labelled *"surname"*).
 
 ## Unused Experiments
 
-Offline analysis of `logs/baseline` + `logs/dev` (211 deduplicated attempts) showed clues sharing 2+ headline words were solved more often (log loss 0.6074 vs 0.7148). Two follow-ups were excluded from finals: live **`v3`** (R1 `3/3/2`, 40 calls, halted on 200k TPD cap) and **`v3_offline`** (232 deduplicated attempts; `2026-12-30` test `5/4/3` with clue errors on `MISRI`, `GUKESH`, `GRAVES`).
+Offline checks (`logs/baseline` + `logs/dev`, 211 deduplicated attempts) linked 2+ shared headline words to higher solve rates (log loss 0.6074 vs 0.7148). Live `v3` (`3/3/2`, 40 calls, halted on TPD) and `v3_offline` (232 attempts; `2026-12-30` test `5/4/3`, faulty `MISRI`/`GUKESH`/`GRAVES` clues) were not used in the finals.
 
-## Limits
+## Limitations
 
-Five dev rounds (15 persona-rounds) carry wide noise. The player reads headlines and trimmed passages rather than full own-topic articles, and confidence-first ordering weakens the give-up limit versus human play. A single LLM judge can miss causal reversals (`ANIME`) and contradictions (`VAISHALI`). `min_words = 250` allows shorter briefs, and the player carries pretraining knowledge.
+- **Groq free-tier limits:** 100 RPD and 8,000 TPM per model (200,000 TPD on `gpt-oss-120b`) limited testing and stopped `v3` after Round 1.
+- **Small sample:** Eight words per puzzle across changing daily news swing widely (`baseline` `4-7`, `v1` `2-6`, `final-1` `4-8`).
+- **Shortened input:** Player gets headlines for other topics and top-2 65-word own-topic passages (`crossword/player.py`), not full articles.
+- **Word-search solver:** BM25 retrieval and confidence-first ordering differ from human play and weaken the give-up limit.
+- **Judge gaps:** Missed reversed meaning (`ANIME`), wrong answer type (`LIBERIA`), wrong name label (`VOZINHA`), and a contradiction (`VAISHALI`).
+- **Replay bundle:** Offline replay needs `data/dev_replay_bundle.tar.gz` (896K, sent privately, not committed).
