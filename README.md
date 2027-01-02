@@ -1,28 +1,92 @@
-# dubdub Crossword Engine
+# Crossword Engine
 
-Self-improving daily news crossword creator and fixed player agent (Python 3.11+).
+Daily news crossword generator and fixed solver agent built with Python 3.11 and Groq models.
+A creator selects words from one IST day of news, verifies every clue against its article, and updates a difficulty model from play results.
 
-- **Final creator used:** `v1` (`creator_state/round_5`, learning off during finals).
-- **Honest headline:** On the 5 dev days (`2026-12-25..29`), **`v1` did not beat the frozen baseline** (`7/15` vs `7/15` persona-rounds in `[5,6]`, mean sum `|solves - 5.5|` = **`4.50` vs `3.10`**).
-- **Reports:** [docs/ONE_PAGER.md](docs/ONE_PAGER.md) and [logs/PLAIN_IMPROVEMENT_LOG.md](logs/PLAIN_IMPROVEMENT_LOG.md).
+## How it works
 
-## Fresh-clone setup
+- **News:** Fetches articles from direct RSS feeds (`indianexpress`, `guardian`, `bbc`, `thehindu`), filtered to one IST day with at least 250 words per article.
+- **Creator:** `openai/gpt-oss-20b` proposes answers from article bodies; `openai/gpt-oss-120b` writes clues from body-only passages.
+- **Grid:** A deterministic 9x9 solver places 8 connected words across sports, entertainment, and current affairs (at most one answer per article URL and no duplicate person names).
+- **Checks:** Deterministic rules reject bad lengths, leaked answers, stale words without dates, and invalid name fragments. A single judge call on `openai/gpt-oss-120b` requires a verbatim body sentence supporting the clue.
+- **Player:** A fixed, blind, memoryless solver on `qwen/qwen3.8-27b` (`THETA = 0.5`). It receives only grid geometry, clues, and BM25-retrieved snippets from its own persona corpus (`sports_fan`, `entertainment_fan`, `current_affairs_fan`).
+- **Learning loop:** After each round, the creator updates an 8-cell Beta model (`own/other x headline/body x direct/indirect`) from attempted words only, targeting 5 to 6 solves per persona (center 5.5).
+
+```mermaid
+flowchart LR
+    A["RSS news (1 IST day)"] --> B["Answer proposals (gpt-oss-20b)"]
+    B --> C["9x9 grid (8 words)"]
+    C --> D["Clues and judge (gpt-oss-120b)"]
+    D --> E["Fixed player (qwen3.8-27b)"]
+    E --> F["Beta model update"]
+    F --> C
+```
+
+The player fingerprint is frozen in `player_fingerprint.txt` and tagged `player-frozen`. `tests/test_player_freeze.py` fails if player code or settings change.
+
+## Results
+
+Both 5-round runs used the same dev days (`2026-12-25` to `2026-12-29`), the same frozen player, and commit `6522e07`. All 10 puzzles pass `starter/check_puzzle.py`.
+
+| Round | Date | Baseline (spo/ent/ca) | Base in `[5,6]` | Base dist | v1 (spo/ent/ca) | v1 in `[5,6]` | v1 dist |
+|---:|---|---|---:|---:|---|---:|---:|
+| 1 | 2026-12-25 | 5/6/5 | 3/3 | 1.5 | 5/6/5 | 3/3 | 1.5 |
+| 2 | 2026-12-26 | 5/5/4 | 2/3 | 2.5 | 6/4/3 | 1/3 | 4.5 |
+| 3 | 2026-12-27 | 5/4/5 | 2/3 | 2.5 | 3/2/2 | 0/3 | 9.5 |
+| 4 | 2026-12-28 | 4/4/4 | 0/3 | 4.5 | 6/5/6 | 3/3 | 1.5 |
+| 5 | 2026-12-29 | 4/7/4 | 0/3 | 4.5 | 3/4/4 | 0/3 | 5.5 |
+| **Total / Mean** | | | **7/15** | **3.10** | | **7/15** | **4.50** |
+
+`dist` is the sum of `|solves - 5.5|` across the three personas (lower is better). Baseline used 96 live calls and 125,433 tokens; v1 used 79 live calls and 107,514 tokens.
+
+**v1 did not beat the baseline.** Both put 7 of 15 persona-rounds inside 5 to 6 solves, and v1 had a higher average distance from 5.5 (4.50 vs 3.10).
+
+Completed final puzzle so far: `submission/final-1.json` (`2026-12-31`, frozen v1 `creator_state/round_5`) passed `starter/check_puzzle.py` with solves `8/4/6` (1/3 in `[5,6]`, dist 4.5, 29 calls, 46,664 tokens). See `docs/ONE_PAGER.md` for full details and flagged clue issues.
+
+## Quick start
+
+Install dependencies with Python 3.11:
 
 ```zsh
 python3.11 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-export GROQ_API_KEY=your_key_here
 ```
 
-Keys are read from `GROQ_API_KEY` only (see `.env.example`). Never commit `.env` or `data/`.
+Set your Groq key in `.env` (copy from `.env.example`, never commit `.env`):
 
-## Data layout (gitignored)
+```zsh
+cp .env.example .env
+```
 
-`data/` is not committed (raw article text and LLM caches stay local).
+Run the 5-round learning loop (requires `--yes`; without it, the command prints an estimate and exits 2):
 
-### Reproducing the 5 dev rounds offline (using local replay bundle)
+```zsh
+PYTHONHASHSEED=999 .venv/bin/python -m crossword run-dev --yes
+```
 
-If you have the local gitignored replay bundle `data/dev_replay_bundle.tar.gz` (articles, pools, and LLM response cache for `2026-12-25..29`):
+Run a complete unseen final day using the frozen v1 state:
+
+```zsh
+PYTHONHASHSEED=999 .venv/bin/python -m crossword run-final --yes --use-v1 --days 2026-12-31
+```
+
+Validate any puzzle JSON:
+
+```zsh
+.venv/bin/python -m crossword check submission/final-1.json
+```
+
+Run the unit and integration tests (no live calls):
+
+```zsh
+.venv/bin/python -m pytest -q
+```
+
+## Reproducing results
+
+Offline replay requires a local data bundle (`data/dev_replay_bundle.tar.gz`) containing cached articles, pools, and LLM replies for `2026-12-25` to `2026-12-29`. It is not committed because it contains full article text from Indian Express, The Guardian, The Hindu, and BBC, and is available on request.
+
+With the bundle unpacked into `data/`, both commands replay all 5 rounds with 0 live calls:
 
 ```zsh
 mkdir -p data
@@ -31,57 +95,26 @@ PYTHONHASHSEED=999 .venv/bin/python -m crossword baseline --yes --fresh
 PYTHONHASHSEED=999 .venv/bin/python -m crossword run-dev --yes --fresh
 ```
 
-Note: `data/dev_replay_bundle.tar.gz` contains full article text from Indian Express, The Guardian, The Hindu, and BBC, so it is intentionally **not** committed to git.
+Without the bundle, runs are live and require `GROQ_API_KEY`. Every live command caches calls on disk and prints cost estimates before running.
 
-### Fetching fresh days online
+## Project layout
 
-Direct publisher RSS feeds roll off after roughly 5–7 days, so historical dev days cannot be re-fetched later:
+| Path | Contents |
+|---|---|
+| `crossword/` | News, grid, candidates, creator, player, model, loop, CLI |
+| `creator_state/` | Saved Beta states (`round_0` to `round_5` for v1) |
+| `logs/` | Baseline, v1 dev, final, and plain-language logs |
+| `submission/` | Final puzzle JSON files (`final-1.json` so far) |
+| `starter/` | Provided puzzle checker (`check_puzzle.py`) |
+| `tests/` | Offline unit, isolation, and player-freeze tests |
+| `docs/` | One-page report (`ONE_PAGER.md`) and design docs |
 
-```zsh
-.venv/bin/python -m crossword fetch --days 2026-12-25 2026-12-26 2026-12-27 2026-12-28 2026-12-29 --max-per-topic 25
-```
+## Limitations and unused experiments
 
-To snapshot complete unseen final days (no LLM calls, prints counts only, never marks the day seen):
+- **Small sample:** Five dev rounds (15 persona-rounds) carry wide variance.
+- **Player vs human:** BM25 retrieval and confidence-first ordering make the give-up limit less punishing than in human play.
+- **Judge gaps:** A single LLM judge can miss subtle contradictions and causal reversals (for example, `ANIME` in `final-1.json` reversed cause and effect).
+- **Model caps:** Groq free tier limits are 100 requests/day and 8,000 tokens/minute per model (200,000 tokens/day on `openai/gpt-oss-120b`).
+- **Experiments not used in the finals:** A headline-anchor live run (`run-dev-v3`, halted after round 1 at 3/3/2, 40 calls, 75,768 tokens), an offline anchor model (`build-v3-offline`, built from 232 deduplicated attempts), and an adaptive prompt prototype (`run-dev-v2`) were tested separately and not used for `submission/`.
 
-```zsh
-.venv/bin/python -m crossword snapshot 2026-12-31
-.venv/bin/python -m crossword snapshot 2027-01-01
-.venv/bin/python -m crossword snapshot 2027-01-02
-```
-
-Each `snapshot` refuses days that are already seen or not ended + 30 minutes IST.
-
-## Commands
-
-```zsh
-.venv/bin/python -m pytest -q
-.venv/bin/python -m crossword check submission/final-1.json
-.venv/bin/python -m crossword models
-PYTHONHASHSEED=999 .venv/bin/python -m crossword baseline --yes
-PYTHONHASHSEED=999 .venv/bin/python -m crossword run-dev --yes
-PYTHONHASHSEED=999 .venv/bin/python -m crossword run-final --yes --use-v1 --days 2026-12-31
-```
-
-All live commands print estimated calls/tokens and remaining quota and exit with code 2 unless `--yes` is passed.
-
-### Paths used in the finals
-- `baseline`: learning off, `creator_state/round_0`, writes `logs/baseline/` and `logs/baseline_log.{json,md}`.
-- `run-dev` (**v1**): the live 5-round learning loop (`creator_state/round_0..5`, `logs/dev/`, `logs/improvement_log.{json,md}`). **Did not beat the baseline** (`7/15` vs `7/15`, mean dist `4.50` vs `3.10`).
-- `run-final --use-v1`: runs unseen complete days with frozen `creator_state/round_5` and strict quality checks ON, writing `submission/final-1..3.json` and `logs/final_log.{json,md}`.
-
-### Completed final puzzles
-- `submission/final-1.json` (`2026-12-31`, `v1`): `PASS` checker, solves `8/4/6` (`1/3` in `[5,6]`, sum dist `4.5`, `29` calls / `46,664` tokens). Manual audit flagged `ANIME` (reversed cause/effect + unattributed `"my"`) and `SHARK` (awkward *"bite of the bull"* phrasing) — left unedited.
-- `final-2` (`2027-01-01`) and `final-3` (`2027-01-02`): pending.
-
-### Experiments NOT used in the finals
-- `run-dev-v2`: adaptive `help_level` (0/1/2) prototype (`creator_state/v2/`). Not used in the finals.
-- `run-dev-v3`: live 4-cell headline-anchor model (`creator_state/v3/`, `logs/dev_v3/`, `logs/improvement_log_v3.{json,md}`). Round 1 finished `3/3/2` (`40` calls / `75,768` tok); Round 2 halted on `gpt-oss-120b` `200k` TPD limit. Not used in the finals.
-- `build-v3-offline`: zero-LLM command that builds `creator_state/v3_offline` from deduplicated logged plays (`logs/baseline`, `logs/dev`, `logs/dev_v3`). Tested on one `2026-12-30` scratch puzzle (`5/4/3`, clue faults on `MISRI`/`GUKESH`/`GRAVES`/`ENGLAND`). Not used in the finals.
-
-## Frozen player
-
-The player (`crossword/player.py`, `THETA = 0.5`, model `qwen/qwen3.8-27b`) is frozen at tag `player-frozen` with fingerprint in `player_fingerprint.txt`. `tests/test_player_freeze.py` fails if it changes.
-
-## Safe `--fresh`
-
-`baseline`, `run-dev`, `run-dev-v2`, and `run-dev-v3` stage `--fresh` outputs in a temp directory and promote them only after all rounds pass, so a failed run never overwrites committed logs.
+Full details, clue audits, and results are in [docs/ONE_PAGER.md](docs/ONE_PAGER.md) and [logs/PLAIN_IMPROVEMENT_LOG.md](logs/PLAIN_IMPROVEMENT_LOG.md).
