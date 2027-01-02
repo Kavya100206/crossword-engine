@@ -61,8 +61,10 @@ cp .env.example .env
 Run the 5-round learning loop (requires `--yes`; without it, the command prints an estimate and exits 2):
 
 ```zsh
-PYTHONHASHSEED=999 .venv/bin/python -m crossword run-dev --yes
+PYTHONHASHSEED=999 .venv/bin/python -m crossword run-dev --yes --fresh
 ```
+
+Without `--fresh`, finished rounds in `logs/dev/` are skipped. With `--fresh`, outputs are staged in a temp directory and replace the saved logs only if all 5 rounds succeed.
 
 Run a complete unseen final day using the frozen v1 state:
 
@@ -96,6 +98,21 @@ PYTHONHASHSEED=999 .venv/bin/python -m crossword run-dev --yes --fresh
 ```
 
 Without the bundle, runs are live and require `GROQ_API_KEY`. Every live command caches calls on disk and prints cost estimates before running.
+
+To run 5 rounds on recent dates (no code changes needed, because RSS drops `2026-12-25` to `2026-12-29` over time):
+
+1. Copy `config.toml` to `local_config.toml` and replace `dev_days` with 5 recent IST dates (`D1` to `D5`).
+2. Fetch those days into `data/articles/`:
+
+```zsh
+.venv/bin/python -m crossword fetch --days D1 D2 D3 D4 D5 --max-per-topic 35
+```
+
+3. Run with `--config` before the subcommand:
+
+```zsh
+PYTHONHASHSEED=999 .venv/bin/python -m crossword --config local_config.toml run-dev --yes --fresh
+```
 
 ## Project layout
 
