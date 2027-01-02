@@ -1,0 +1,248 @@
+{
+  "puzzle_id": "final-1",
+  "news_date": "2026-12-31",
+  "grid": [
+    "R###LIONS",
+    "O##L#N##O",
+    "B#WIND##U",
+    "I##B#I##L",
+    "N##E#A###",
+    "SHARK####",
+    "O##I#####",
+    "N##ANIME#",
+    "#########"
+  ],
+  "words": [
+    {
+      "id": "1D",
+      "direction": "down",
+      "row": 1,
+      "col": 1,
+      "answer": "ROBINSON",
+      "clue": "Surname of the England bowler who re-entered the side at age 32 after a rain-delayed Test.",
+      "topic": "sports",
+      "source": {
+        "title": "Three memories of cricket in 2026: Robinson’s roll, Razaullah’s smile and relentless heat",
+        "url": "https://www.theguardian.com/sport/99-94-cricket-blog/2026/dec/31/memories-cricket-2026-robinson-razaullah-relentess-heat",
+        "published_date": "2026-12-31"
+      }
+    },
+    {
+      "id": "2A",
+      "direction": "across",
+      "row": 1,
+      "col": 5,
+      "answer": "LIONS",
+      "clue": "Women's rugby side set for historic 2027 tour of New Zealand.",
+      "topic": "sports",
+      "source": {
+        "title": "Who makes our pundits' Lions women XV?",
+        "url": "https://www.bbc.co.uk/sport/rugby-union/articles/cwrkknyz7ypxo?at_medium=RSS&at_campaign=rss",
+        "published_date": "2026-12-31"
+      }
+    },
+    {
+      "id": "3D",
+      "direction": "down",
+      "row": 1,
+      "col": 6,
+      "answer": "INDIA",
+      "clue": "Country among the five men's teams qualifying for cricket at the 2028 Los Angeles Olympics.",
+      "topic": "sports",
+      "source": {
+        "title": "Indian men’s and women’s cricket team book berth for 2028 LA Olympics",
+        "url": "https://indianexpress.com/article/sports/cricket/india-men-women-cricket-teams-qualify-2028-los-angeles-olympics-la28-11028598/",
+        "published_date": "2026-12-31"
+      }
+    },
+    {
+      "id": "4D",
+      "direction": "down",
+      "row": 1,
+      "col": 9,
+      "answer": "SOUL",
+      "clue": "She calls her music soft sapphic ___",
+      "topic": "entertainment",
+      "source": {
+        "title": "The musicians you need to know in 2027: D’Leesa, the ‘soft sapphic soul’ star breaking out of her bedroom",
+        "url": "https://www.theguardian.com/culture/2026/dec/31/the-musicians-you-need-to-know-in-2027-dleesa",
+        "published_date": "2026-12-31"
+      }
+    },
+    {
+      "id": "5D",
+      "direction": "down",
+      "row": 2,
+      "col": 4,
+      "answer": "LIBERIA",
+      "clue": "Court in West Africa ordered former VP Howard-Taylor back to prison",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Former Liberia vice-president ordered back to prison over drug charges",
+        "url": "https://www.bbc.co.uk/news/articles/crpddzjznj4yo?at_medium=RSS&at_campaign=rss",
+        "published_date": "2026-12-31"
+      }
+    },
+    {
+      "id": "6A",
+      "direction": "across",
+      "row": 3,
+      "col": 3,
+      "answer": "WIND",
+      "clue": "Dream Of The ___ colt hopes to improve in the Jan 1 Indian Produce Stakes",
+      "topic": "sports",
+      "source": {
+        "title": "Kolkata races: Dream Of The Wind for the feature event",
+        "url": "https://www.thehindu.com/sport/races/kolkata-races-dream-of-the-wind-for-the-feature-event/article71876980.ece",
+        "published_date": "2026-12-31"
+      }
+    },
+    {
+      "id": "7A",
+      "direction": "across",
+      "row": 6,
+      "col": 1,
+      "answer": "SHARK",
+      "clue": "Jagged white line marks the bite of the bull that injured Pearson",
+      "topic": "current_affairs",
+      "source": {
+        "title": "Bonding at Bite Club: The shark attack survivor group you hope to never join",
+        "url": "https://www.bbc.co.uk/news/articles/cmwy07x8xn96o?at_medium=RSS&at_campaign=rss",
+        "published_date": "2026-12-31"
+      }
+    },
+    {
+      "id": "8A",
+      "direction": "across",
+      "row": 8,
+      "col": 4,
+      "answer": "ANIME",
+      "clue": "2026 journey to Japan ignited my enduring passion for Japanese animation",
+      "topic": "entertainment",
+      "source": {
+        "title": "The Best Anime of 2026",
+        "url": "https://www.thehindu.com/entertainment/movies/the-best-anime-of-2026-apothecary-diaries-jujutsu-kaisen-witch-hat-atelier-steel-ball-run-nippon-sangoku/article71867648.ece",
+        "published_date": "2026-12-31"
+      }
+    }
+  ],
+  "plays": [
+    {
+      "persona": "sports_fan",
+      "attempts": [
+        {
+          "word": "3D",
+          "guess": "INDIA"
+        },
+        {
+          "word": "6A",
+          "guess": "WIND"
+        },
+        {
+          "word": "1D",
+          "guess": "ROBINSON"
+        },
+        {
+          "word": "2A",
+          "guess": "LIONS"
+        },
+        {
+          "word": "4D",
+          "guess": "SOUL"
+        },
+        {
+          "word": "5D",
+          "guess": "LIBERIA"
+        },
+        {
+          "word": "8A",
+          "guess": "ANIME"
+        },
+        {
+          "word": "7A",
+          "guess": "SHARK"
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 8
+    },
+    {
+      "persona": "entertainment_fan",
+      "attempts": [
+        {
+          "word": "4D",
+          "guess": "SOUL"
+        },
+        {
+          "word": "3D",
+          "guess": "INDIA"
+        },
+        {
+          "word": "5D",
+          "guess": "LIBERIA"
+        },
+        {
+          "word": "8A",
+          "guess": "ANIME"
+        },
+        {
+          "word": "6A",
+          "guess": ""
+        },
+        {
+          "word": "1D",
+          "guess": ""
+        },
+        {
+          "word": "2A",
+          "guess": ""
+        },
+        {
+          "word": "7A",
+          "guess": ""
+        }
+      ],
+      "gave_up": true,
+      "words_solved": 4
+    },
+    {
+      "persona": "current_affairs_fan",
+      "attempts": [
+        {
+          "word": "4D",
+          "guess": "SOUL"
+        },
+        {
+          "word": "5D",
+          "guess": "LIBERIA"
+        },
+        {
+          "word": "3D",
+          "guess": "INDIA"
+        },
+        {
+          "word": "6A",
+          "guess": "WIND"
+        },
+        {
+          "word": "2A",
+          "guess": "LIONS"
+        },
+        {
+          "word": "8A",
+          "guess": "ANIME"
+        },
+        {
+          "word": "7A",
+          "guess": "SCARR"
+        },
+        {
+          "word": "1D",
+          "guess": ""
+        }
+      ],
+      "gave_up": false,
+      "words_solved": 6
+    }
+  ]
+}
